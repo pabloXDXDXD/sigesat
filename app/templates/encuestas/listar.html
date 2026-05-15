@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">Encuestas</h1>
+        <a href="{{ url_for('encuestas.nueva') }}" class="btn btn-primary">+ Nueva Encuesta</a>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body py-3">
+            <form method="GET" action="{{ url_for('encuestas.listar') }}" class="row g-2 align-items-center">
+                <div class="col-md-3">
+                    <select name="cliente_id" class="form-select">
+                        <option value="">Todos los Clientes</option>
+                        {% for c in clientes %}
+                        <option value="{{ c.cod_revop }}" {{ 'selected' if filtro_cliente == c.cod_revop }}>{{ c.nombre }} ({{ c.cod_revop }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select name="servicio_id" class="form-select">
+                        <option value="">Todos los Servicios</option>
+                        {% for s in servicios %}
+                        <option value="{{ s.id_servicio }}" {{ 'selected' if filtro_servicio == s.id_servicio }}>{{ s.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="estado" class="form-select">
+                        <option value="">Todos los Estados</option>
+                        <option value="pendiente" {{ 'selected' if filtro_estado == 'pendiente' }}>Pendiente</option>
+                        <option value="completada" {{ 'selected' if filtro_estado == 'completada' }}>Completada</option>
+                        <option value="anulada" {{ 'selected' if filtro_estado == 'anulada' }}>Anulada</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-primary" type="submit">Filtrar</button>
+                        {% if filtro_cliente or filtro_servicio or filtro_estado %}
+                        <a href="{{ url_for('encuestas.listar') }}" class="btn btn-secondary">Limpiar</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if encuestas %}
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table mb-0">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Cliente</th>
+                            <th>Servicio</th>
+                            <th>Fecha</th>
+                            <th>Estado</th>
+                            <th class="text-end">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for encuesta in encuestas %}
+                        <tr>
+                            <td class="fw-medium">{{ encuesta.id_encuesta }}</td>
+                            <td>{{ encuesta.cliente.nombre }}</td>
+                            <td>{{ encuesta.servicio.nombre }}</td>
+                            <td>{{ encuesta.fecha_aplicacion.strftime('%d/%m/%Y') }}</td>
+                            <td>
+                                {% if encuesta.estado == 'pendiente' %}
+                                <span class="badge bg-warning">Pendiente</span>
+                                {% elif encuesta.estado == 'completada' %}
+                                <span class="badge bg-success">Completada</span>
+                                {% elif encuesta.estado == 'anulada' %}
+                                <span class="badge bg-secondary">Anulada</span>
+                                {% else %}
+                                <span class="badge bg-info">{{ encuesta.estado }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                {% if encuesta.estado == 'pendiente' %}
+                                <a href="{{ url_for('captura.capturar', id=encuesta.id_encuesta) }}"
+                                   class="btn btn-sm btn-primary me-1">Capturar</a>
+                                {% endif %}
+                                <a href="{{ url_for('encuestas.detalle', id=encuesta.id_encuesta) }}"
+                                   class="btn btn-sm btn-secondary me-1">Ver</a>
+                                {% if encuesta.estado == 'pendiente' %}
+                                <form action="{{ url_for('encuestas.anular', id=encuesta.id_encuesta) }}"
+                                      method="POST" style="display:inline;"
+                                      onsubmit="return confirm('¿Esta seguro de anular esta encuesta?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-danger">Anular</button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {% if pagination and pagination.pages > 1 %}
+    <nav aria-label="Paginacion de encuestas" class="mt-4">
+        <ul class="pagination justify-content-center mb-0">
+            <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
+                <a class="page-link" href="{{ url_for('encuestas.listar', page=pagination.prev_num, cliente_id=filtro_cliente, servicio_id=filtro_servicio, estado=filtro_estado) if pagination.has_prev else '#' }}">Anterior</a>
+            </li>
+            {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                {% if page_num %}
+                <li class="page-item {{ 'active' if page_num == pagination.page }}">
+                    <a class="page-link" href="{{ url_for('encuestas.listar', page=page_num, cliente_id=filtro_cliente, servicio_id=filtro_servicio, estado=filtro_estado) }}">{{ page_num }}</a>
+                </li>
+                {% else %}
+                <li class="page-item disabled"><span class="page-link">...</span></li>
+                {% endif %}
+            {% endfor %}
+            <li class="page-item {{ 'disabled' if not pagination.has_next }}">
+                <a class="page-link" href="{{ url_for('encuestas.listar', page=pagination.next_num, cliente_id=filtro_cliente, servicio_id=filtro_servicio, estado=filtro_estado) if pagination.has_next else '#' }}">Siguiente</a>
+            </li>
+        </ul>
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <p class="text-muted mb-3">No hay encuestas registradas.</p>
+            <a href="{{ url_for('encuestas.nueva') }}" class="btn btn-primary">+ Nueva Encuesta</a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

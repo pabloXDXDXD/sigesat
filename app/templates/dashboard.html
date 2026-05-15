@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">Panel de Control</h1>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card text-center">
+                <div class="stat-value">{{ total_clientes }}</div>
+                <div class="stat-label">Clientes</div>
+                <a href="{{ url_for('clientes.listar') }}" class="btn btn-sm btn-secondary mt-3">Ver clientes</a>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card text-center">
+                <div class="stat-value" style="color: var(--warning);">{{ encuestas_pendientes }}</div>
+                <div class="stat-label">Pendientes</div>
+                <a href="{{ url_for('encuestas.listar', estado='pendiente') }}" class="btn btn-sm btn-secondary mt-3">Capturar</a>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card text-center">
+                <div class="stat-value" style="color: var(--success);">{{ encuestas_completadas }}</div>
+                <div class="stat-label">Completadas</div>
+                <a href="{{ url_for('encuestas.listar', estado='completada') }}" class="btn btn-sm btn-secondary mt-3">Ver</a>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card text-center">
+                <div class="stat-value" style="color: var(--blue-600);">{{ total_servicios }}</div>
+                <div class="stat-label">Servicios</div>
+                <a href="{{ url_for('reportes.index') }}" class="btn btn-sm btn-secondary mt-3">Reportes</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header">Acciones Rapidas</div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('clientes.nuevo') }}" class="btn btn-primary">+ Nuevo Cliente</a>
+                        <a href="{{ url_for('encuestas.nueva') }}" class="btn btn-primary">+ Nueva Encuesta</a>
+                        <a href="{{ url_for('reportes.index') }}" class="btn btn-secondary">Ver Reportes</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header">Ultimas Encuestas</div>
+                <div class="card-body p-0">
+                    {% if ultimas_encuestas %}
+                    <div class="table-responsive">
+                        <table class="table mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Cliente</th>
+                                    <th>Servicio</th>
+                                    <th>Fecha</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for e in ultimas_encuestas %}
+                                <tr>
+                                    <td>{{ e.cliente.nombre }}</td>
+                                    <td>{{ e.servicio.nombre }}</td>
+                                    <td>{{ e.fecha_aplicacion.strftime('%d/%m/%Y') }}</td>
+                                    <td>
+                                        {% if e.estado == 'pendiente' %}
+                                        <span class="badge bg-warning">Pendiente</span>
+                                        {% elif e.estado == 'completada' %}
+                                        <span class="badge bg-success">Completada</span>
+                                        {% elif e.estado == 'anulada' %}
+                                        <span class="badge bg-secondary">Anulada</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center text-muted py-5">
+                        <p class="mb-3">No hay encuestas registradas.</p>
+                        <a href="{{ url_for('encuestas.nueva') }}" class="btn btn-primary btn-sm">Crear primera encuesta</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

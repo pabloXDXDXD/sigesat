@@ -1,0 +1,263 @@
+PRÁCTICA PROFESIONAL
+Informe del Taller 1
+Sistema de Gestión de Encuestas de
+Satisfacción del Cliente (SIGESAT)
+Nombre del Estudiante: Pablo Javier González Raya
+Tutor Empresarial: Niriam Peña Valdés
+Empresa: Soluciones DTeam S.U.R.L.
+Área: Grupo de Mercadotecnia y Relaciones Institucionales
+Fecha: Mayo 2026
+1. Resumen Ejecutivo
+En el Grupo de Mercadotecnia y Relaciones Institucionales de Soluciones DTeam S.U.R.L., el
+proceso de encuestas de satisfacción del cliente se realiza de forma completamente manual: los
+formularios impresos son entregados a los clientes, quienes los completan y devuelven al
+personal. Este método genera consumo excesivo de tiempo, alto riesgo de errores de digitación,
+dificultad para consultar datos históricos y un proceso laborioso para generar reportes estadísticos.
+Este proyecto propone desarrollar una aplicación web con base de datos embebida (SIGESAT)
+que permita registrar clientes, gestionar encuestas, capturar calificaciones de importancia y
+satisfacción (escala 1-5), registrar respuestas cualitativas y generar reportes estadísticos
+consolidados, eliminando la transcripción manual y profesionalizando el proceso de gestión de
+encuestas.
+2. Diagnóstico del Contexto
+2.1 Descripción del proceso actual
+Proceso que se desea mejorar: El proceso de aplicación y gestión de encuestas de satisfacción
+del cliente que implementa el Grupo de Mercadotecnia y Relaciones Institucionales de Soluciones
+DTeam S.U.R.L. Actualmente, la empresa aplica periódicamente una encuesta estructurada que
+evalúa tres dimensiones del servicio: Relación con el Cliente, Cumplimiento del Contrato y Calidad
+Técnica del Servicio. Cada dimensión incluye múltiples aspectos que el cliente califica en escala
+de 1 a 5 tanto en importancia como en satisfacción. Adicionalmente, la encuesta recoge
+información sobre los motivos de elección de la entidad, el nivel general de satisfacción, la
+comparación con expectativas, la intención de recompra y la recomendación, así como
+sugerencias de mejora.
+Herramientas utilizadas actualmente: Formularios impresos en papel para la recolección de
+datos directamente del cliente. No existe ningún sistema informático que apoye este proceso; toda
+la cadena, desde la entrega del formulario hasta la generación de reportes, es manual.
+Problemas y limitaciones identificadas:
+• Consumo excesivo de tiempo en la transcripción manual de datos desde los formularios
+impresos a las hojas de cálculo, lo que retrasa la disponibilidad de resultados.
+• Alto riesgo de errores de digitación durante la transcripción, que comprometen la fiabilidad y
+validez de la información recopilada.
+• Dificultad para consultar datos históricos almacenados en formato físico, lo que impide realizar
+análisis de tendencias y comparaciones entre periodos.
+• Proceso laborioso para generar reportes estadísticos y análisis de tendencias, dado que las
+hojas de cálculo no ofrecen mecanismos automatizados para consolidar la información de
+múltiples encuestas.
+• Ausencia de un repositorio centralizado que garantice la integridad y trazabilidad de los datos
+de satisfacción del cliente.
+• Imposibilidad de obtener indicadores en tiempo real que apoyen la toma de decisiones
+gerenciales oportunas.
+2.2 Identificación de necesidades específicas
+Clasificación del problema principal:
+☑ Combinación de los anteriores
+El problema identificado abarca múltiples categorías de forma simultánea:
+• Problema de registro (ingreso de datos): La transcripción manual de respuestas desde
+formularios impresos a hojas de cálculo es ineficiente y propensa a errores. Se requiere un
+mecanismo digital directo para la captura de datos.
+• Problema de consulta (búsqueda de información): Los datos históricos se encuentran
+dispersos en múltiples archivos físicos y digitales, sin un sistema que permita búsquedas ágiles
+por cliente, servicio, fecha o nivel de satisfacción.
+• Problema de generación de reportes: No existe un mecanismo automatizado para consolidar
+los resultados de las encuestas en reportes estadísticos que presenten promedios, tendencias,
+comparativas y gráficos de forma dinámica.
+2.3 Actores y usuarios finales
+A continuación se identifican los actores involucrados en el proceso de gestión de encuestas de
+satisfacción, su frecuencia de uso esperada, nivel técnico y principal necesidad respecto al sistema
+SIGESAT:
+Rol Frecuencia de uso Nivel técnico Principal necesidad
+Cliente Ocasional (por
+encuesta)
+Variable Completar la encuesta
+de forma rápida y clara
+Personal de
+Mercadotecnia
+Diario Medio Gestionar encuestas,
+capturar respuestas y
+generar reportes
+Gerencia Semanal/Mensual Medio-Alto Consultar reportes
+consolidados y métricas
+de satisfacción
+Descripción detallada de los actores:
+• Clientes: Proporcionan la información a través de las encuestas. Pueden ser representantes
+de empresas estatales, personas naturales o entidades gubernamentales que han recibido
+servicios de la empresa. Su interacción con el sistema será a través del personal de
+mercadotecnia, quien captura las respuestas en la aplicación.
+• Personal de Mercadotecnia: Usuario operativo principal del sistema. Es responsable de
+gestionar el ciclo completo de las encuestas: crear cuestionarios, asignar encuestas a clientes,
+capturar las respuestas (calificaciones de importancia y satisfacción en escala 1-5, respuestas
+cualitativas y datos de elección del servicio) y generar reportes estadísticos.
+• Gerencia: Usuario estratégico que requiere reportes consolidados, análisis estadísticos y
+métricas de satisfacción para la toma de decisiones. Necesita visualizar tendencias,
+comparativas entre periodos y niveles de satisfacción por servicio y cliente.
+2.4 Datos críticos identificados
+Del análisis de la encuesta actual (ver Anexo 1 para las imágenes completas del formulario), se
+identifican los siguientes datos clave que el sistema SIGESAT debe manejar:
+Datos del cliente:
+• Nombre o razón social del cliente
+• Tipo de cliente (empresa estatal, persona natural, entidad gubernamental)
+• Institución u organismo de pertenencia
+• Datos de contacto (teléfono, correo electrónico, dirección)
+Datos de la encuesta:
+• Fecha de aplicación de la encuesta
+• Servicio evaluado (desarrollo de aplicaciones, despliegue de sistemas, seguridad informática,
+soporte técnico)
+• Estado de la encuesta (pendiente, completada, anulada)
+Calificaciones cuantitativas (escala 1-5):
+• Calificación de importancia por cada aspecto evaluado
+• Calificación de satisfacción por cada aspecto evaluado
+• Los aspectos evaluados se organizan en tres dimensiones: Relación con el Cliente
+(profesionalidad, atención personalizada, viabilidad de solicitud, prontitud), Cumplimiento del
+Contrato (tiempo de respuesta, cumplimiento de exigencias, cumplimiento de cronograma,
+posibilidad de nueva solicitud), y Calidad Técnica del Servicio (fiabilidad de información,
+experiencia en equipo, calidad y responsabilidad, aplicación de normas y procedimientos)
+Respuestas cualitativas:
+• Motivo de elección de la entidad (mejor servicio, menor precio, mayor profesionalidad, único
+centro, otros)
+• Nivel general de satisfacción (muy satisfecho, satisfecho, indiferente, insatisfecho, poco
+satisfecho)
+• Comparación con expectativas (mucho mejor, algo mejor, tal como esperaba, algo peor, mucho
+peor)
+• Intención de recompra (seguro que sí, no sabe, seguro que no)
+• Recomendación a otras entidades (seguro que sí, no sabe, seguro que no)
+• Sugerencias de mejora y propuestas de nuevos servicios (campo abierto)
+2.5 Alcance preliminar del proyecto
+Incluye No incluye (por ahora)
+Módulo de gestión de clientes: registro,
+modificación, consulta y eliminación de información
+de clientes
+Versión móvil del sistema (exclusivamente
+aplicación web)
+Módulo de gestión de encuestas: creación de
+nuevas encuestas asociadas a clientes y servicios
+Envío automático de encuestas por correo
+electrónico
+Módulo de captura de respuestas: ingreso de
+calificaciones de importancia y satisfacción (escala
+1-5) y respuestas cualitativas
+Módulo de facturación o integración con sistemas
+contables
+Módulo de generación de reportes: informes
+estadísticos consolidados con promedios,
+tendencias y comparativas
+Análisis predictivo o inteligencia artificial para
+interpretación de resultados
+Módulo de administración: gestión de usuarios y
+configuración de aspectos a evaluar
+Integración con otros sistemas internos de la
+empresa
+3. Propuesta de Solución
+3.1 Justificación de la solución elegida
+La decisión de desarrollar una aplicación web con base de datos embebida se fundamenta en los
+siguientes factores:
+• Entorno de trabajo: El proceso de gestión de encuestas se realiza principalmente desde las
+instalaciones de la empresa, donde el personal cuenta con equipos de escritorio como
+plataforma principal de trabajo. Una aplicación web garantiza acceso rápido y estable, lo cual
+es relevante en el contexto de la infraestructura de red cubana.
+• Control de datos centralizado: La inclusión de una base de datos permite almacenar de
+manera estructurada toda la información, garantizando integridad referencial entre entidades
+(cliente, encuesta, aspecto, respuesta, servicio) y facilitando consultas complejas y generación
+de reportes dinámicos que no son viables con hojas de cálculo.
+• Seguridad: Las aplicaciones webs ofrecen mayor control sobre la seguridad de los datos
+sensibles. La información de satisfacción del cliente se almacena localmente, reduciendo
+riesgos asociados a transmisión de datos por redes externas y cumpliendo con las políticas de
+protección de datos de la empresa.
+• Facilidad de implementación: Una vez que la aplicación web es desplegada en los
+servidores web de la empresa es accesible dese cualquier navegador. Se utilizará un motor de
+base de datos embebido apropiado para el volumen esperado de encuestas, simplificando la
+instalación y mantenimiento.
+• Por qué no Excel: Las hojas de cálculo no ofrecen integridad referencial, control de acceso
+por roles, ni mecanismos automatizados de generación de reportes consolidados. Tampoco
+permiten una interfaz de usuario amigable y estructurada para la captura de datos conforme a
+las dimensiones y aspectos definidos en la encuesta actual.
+• Por qué un sistema web: Una solución web ofrecerá accesibilidad remota.
+3.2 Requisitos Funcionales (RF)
+Los siguientes requisitos funcionales son específicos, medibles y alcanzables en el tiempo de la
+práctica:
+• RF#1: Registrar un nuevo cliente con los datos de identificación, nombre/razón social, tipo de
+cliente, institución, teléfono, correo y dirección.
+• RF#2: Modificar y eliminar la información de un cliente existente, con validación de integridad
+referencial respecto a encuestas asociadas.
+• RF#3: Consultar clientes aplicando filtros por nombre, tipo, institución y fecha de registro.
+• RF#4: Crear una nueva encuesta asociada a un cliente y un servicio específico, registrando la
+fecha de aplicación y el estado inicial (pendiente).
+• RF#5: Listar todas las encuestas ordenadas por fecha, con posibilidad de filtrar por cliente,
+servicio y estado.
+• RF#6: Capturar las calificaciones de importancia y satisfacción (escala 1-5) para cada aspecto
+evaluado dentro de las tres dimensiones: Relación con el Cliente, Cumplimiento del Contrato y
+Calidad Técnica del Servicio.
+• RF#7: Registrar las respuestas cualitativas de la encuesta: motivo de elección del servicio,
+nivel general de satisfacción, comparación con expectativas, intención de recompra,
+recomendación y sugerencias de mejora.
+• RF#8: Calcular automáticamente los promedios de importancia y satisfacción por aspecto, por
+dimensión y por encuesta completa.
+• RF#9: Generar reporte estadístico consolidado con promedios de importancia y satisfacción
+por aspecto y por dimensión, para una encuesta individual o para un conjunto de encuestas
+filtradas por periodo, cliente o servicio.
+• RF#10: Generar reporte de tendencias que muestre la evolución de los indicadores de
+satisfacción en el tiempo, comparando periodos.
+• RF#11: Gestionar los aspectos a evaluar: agregar, modificar y desactivar aspectos dentro de
+cada dimensión, permitiendo adaptar el cuestionario a futuras necesidades.
+• RF#12: Gestionar usuarios del sistema con asignación de roles (Personal de Mercadotecnia,
+Gerencia) y control de acceso a las funcionalidades correspondientes.
+• RF#13: Configurar los tipos de servicios que se ofrecen, para asociarlos a las encuestas.
+• RF#14: Exportar los resultados de las encuestas y los reportes generados a formato PDF o
+Excel para su distribución.
+3.3 Entidades de datos principales
+A continuación se presenta el primer borrador de las entidades que conformarán la base de datos
+del sistema SIGESAT, derivadas del análisis de la encuesta actual y del diagnóstico realizado:
+Entidad Descripción Atributos principales
+Cliente Información de los encuestados codigo_revop, nombre, direccion
+Encuesta Cada instancia de cuestionario
+aplicado
+id_encuesta, id_cliente,
+id_servicio, fecha_aplicacion,
+estado
+Aspecto Criterios de evaluación del
+cuestionario organizados por
+dimensión
+id_aspecto, nombre, descripcion,
+dimension (Relación con el
+Cliente, Cumplimiento del
+Contrato, Calidad Técnica del
+Servicio), activo
+Respuesta Calificaciones y respuestas
+cualitativas por cada aspecto
+id_respuesta, id_encuesta,
+id_aspecto, cal_importancia (1-
+5), cal_satisfaccion (1-5)
+Servicio Tipo de servicio prestado por la
+empresa
+id_servicio, nombre, descripcion
+Nota: Además de las entidades anteriores, se contempla una entidad RespuestaCualitativa para
+almacenar las respuestas de las preguntas 2 a 7 de la encuesta (motivo de elección, satisfacción
+general, comparación con expectativas, intención de recompra, recomendación y sugerencias),
+asociada a cada encuesta. Asimismo, se incluirá una entidad Usuario para la gestión de accesos al
+sistema.
+3.4 Boceto de interfaz (wireframe)
+Se incluye como Anexo 2 al final de este documento un boceto de las pantallas clave del sistema
+SIGESAT, incluyendo:
+• Pantalla de menú principal con acceso a los módulos de Clientes, Encuestas, Reportes y
+Administración.
+• Formulario de registro/edición de cliente con los campos identificados en la entidad Cliente.
+• Formulario de captura de encuesta con la tabla de calificaciones de importancia y satisfacción
+por aspecto, organizada por dimensiones, replicando la estructura del formulario actual (ver
+Anexo 1).
+• Pantalla de generación de reportes con filtros por periodo, cliente y servicio, y visualización de
+promedios y tendencias.
+4. Anexos
+Anexo 1: Imágenes del formulario de encuesta actual
+A continuación se presentan las imágenes del formulario de encuesta de satisfacción del cliente
+utilizado actualmente por Soluciones DTeam S.U.R.L. Estas imágenes fueron la base para la
+identificación de datos críticos, aspectos evaluados y estructura de respuestas que informa el
+diseño del sistema SIGESAT.
+Figura 1: Formulario de encuesta – Página 1 (Tabla de calificaciones de Importancia y Satisfacción por aspecto)
+Figura 2: Formulario de encuesta – Página 2 (Preguntas cualitativas: motivos de elección, satisfacción general,
+expectativas, recomendación y sugerencias)
+Anexo 2: Bocetos de pantalla (wireframe)
+A continuacion se presentan los bocetos de las pantallas clave del sistema SIGESAT. Los
+wireframes muestran la estructura y disposicion general de cada interfaz, incluyendo la navegacion
+principal, formularios de entrada de datos, captura de encuestas y generacion de reportes
+estadisticos.
+Figura 3: Wireframe - Menu Principal con panel de control y navegacion lateral
+Figura 4: Wireframe - Formulario de Registro / Edicion de Cliente
+Figura 5: Wireframe - Formulario de Captura de Encuesta con tabla de calificaciones
+Figura 6: Wireframe - Pantalla de Generacion de Reportes con graficos estadisticos

@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-1">Capturar Encuesta</h1>
+            <p class="text-muted mb-0">
+                Cliente: <strong>{{ encuesta.cliente.nombre }}</strong> |
+                Servicio: <strong>{{ encuesta.servicio.nombre }}</strong> |
+                Fecha: <strong>{{ encuesta.fecha_aplicacion }}</strong>
+            </p>
+        </div>
+        <span class="badge bg-{{ 'warning' if encuesta.estado == 'pendiente' else 'success' }} fs-6 px-3 py-2">
+            {{ encuesta.estado|capitalize }}
+        </span>
+    </div>
+
+    {% if promedios and promedios.total %}
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="stat-card text-center">
+                <div class="stat-label">Prom. Importancia</div>
+                <div class="stat-value">{{ promedios.total.promedio_importancia }}</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card text-center">
+                <div class="stat-label">Prom. Satisfaccion</div>
+                <div class="stat-value" style="color: var(--success);">{{ promedios.total.promedio_satisfaccion }}</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card text-center">
+                <div class="stat-label">Brecha</div>
+                <div class="stat-value" style="color: {{ 'var(--error)' if promedios.total.brecha > 1 else 'var(--warning)' if promedios.total.brecha > 0.5 else 'var(--info)' }};">{{ promedios.total.brecha }}</div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if not cuantitativas and not cualitativas %}
+    <div class="alert alert-warning">
+        No hay preguntas configuradas para esta encuesta. Ejecute <code>flask seed-questions --encuesta-id {{ encuesta.id_encuesta }}</code> para crearlas.
+    </div>
+    {% else %}
+    <form method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        {% for cuant in cuantitativas %}
+        {% for cat in cuant.categorias %}
+        {% set aspectos = cat.aspectos %}
+        {% if aspectos %}
+        <div class="card mb-3">
+            <div class="card-header">{{ cat.nombre }}</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width:40%">Aspecto</th>
+                                <th style="width:30%" class="text-center">Importancia (1-5)</th>
+                                <th style="width:30%" class="text-center">Satisfaccion (1-5)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for aspecto in aspectos %}
+                            {% if aspecto.activo %}
+                            {% set r = respuestas.get(aspecto.id_aspecto) %}
+                            <tr>
+                                <td class="fw-medium">{{ aspecto.nombre }}</td>
+                                <td>
+                                    <select name="importancia_{{ aspecto.id_aspecto }}" class="form-select form-select-sm" required>
+                                        <option value="">—</option>
+                                        {% for i in range(1, 6) %}
+                                        <option value="{{ i }}" {{ 'selected' if r and r.importancia == i }}>{{ i }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td>
+                                    <select name="satisfaccion_{{ aspecto.id_aspecto }}" class="form-select form-select-sm" required>
+                                        <option value="">—</option>
+                                        {% for i in range(1, 6) %}
+                                        <option value="{{ i }}" {{ 'selected' if r and r.satisfaccion == i }}>{{ i }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                            </tr>
+                            {% endif %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        {% endfor %}
+        {% endfor %}
+
+        <!-- Qualitative Responses -->
+        {% if cualitativas %}
+        <div class="card mb-3">
+            <div class="card-header">Respuestas Cualitativas</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    {% for cual in cualitativas %}
+                    {% set opciones = cual.opciones.all() %}
+                    {% set resp = resp_cuali_map.get(cual.id_pregunta) %}
+                    <div class="col-md-6">
+                        <label class="form-label">{{ cual.texto }}</label>
+                        {% if opciones %}
+                        <select name="pregunta_{{ cual.id_pregunta }}" class="form-select">
+                            <option value="">Seleccione...</option>
+                            {% for opcion in opciones %}
+                            <option value="{{ opcion.id_opcion }}" {{ 'selected' if resp and resp.id_opcion == opcion.id_opcion }}>{{ opcion.texto_opcion }}</option>
+                            {% endfor %}
+                        </select>
+                        {% else %}
+                        <textarea name="pregunta_{{ cual.id_pregunta }}" class="form-control" rows="3" placeholder="Escriba su respuesta...">{{ resp.texto_respuesta if resp and resp.texto_respuesta else '' }}</textarea>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-lg">Guardar Respuestas</button>
+            <a href="{{ url_for('encuestas.detalle', id=encuesta.id_encuesta) }}" class="btn btn-secondary btn-lg">Cancelar</a>
+        </div>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}

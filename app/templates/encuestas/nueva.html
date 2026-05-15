@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">Nueva Encuesta</h1>
+        <a href="{{ url_for('encuestas.listar') }}" class="btn btn-secondary">Volver</a>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <form method="POST" action="">
+                {{ form.hidden_tag() }}
+
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            {{ form.cod_revop.label(class="form-label") }}
+                            {{ form.cod_revop(class="form-select" + (" is-invalid" if form.cod_revop.errors else "")) }}
+                            {% for error in form.cod_revop.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form.servicio_id.label(class="form-label") }}
+                            {{ form.servicio_id(class="form-select" + (" is-invalid" if form.servicio_id.errors else "")) }}
+                            {% for error in form.servicio_id.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="mb-3">
+                            {{ form.fecha_aplicacion.label(class="form-label") }}
+                            {{ form.fecha_aplicacion(class="form-control" + (" is-invalid" if form.fecha_aplicacion.errors else ""), type="date") }}
+                            {% for error in form.fecha_aplicacion.errors %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mt-4 pt-3 border-top">
+                    {{ form.submit(class="btn btn-primary") }}
+                    <a href="{{ url_for('encuestas.listar') }}" class="btn btn-secondary">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

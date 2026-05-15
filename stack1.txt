@@ -1,0 +1,466 @@
+2026R E C O M E N D A C I O N T E C N I C A
+Stack
+Tecnologico
+SIGESAT
+Documento de referencia con la
+recomendacion del stack tecnologico para
+el Sistema de Gestion de Encuestas de
+Satisfaccion del Cliente, incluyendo
+justificacion tecnica, arquitectura, modelos
+de datos y hoja de ruta de evolucion.
+Soluciones DTeam S.U.R.L.
+Grupo de Mercadotecnia y Relaciones Institucionales
+Mayo 2026
+PA B L O J AV I E R G O N Z A L E Z R AYA · P R A C T I C A
+P R O F E SI O N A L
+Contenido
+1. Resumen del Contexto del Proyecto 2
+2. Stack Tecnologico Recomendado 3
+2.1 Componentes principales . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3
+2.2 Por que este stack y no otro . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4
+3. Stacks Descartados y Por Que 4
+4. Arquitectura Propuesta 5
+4.1 Diagrama de despliegue . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 5
+4.2 Estructura del proyecto . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 6
+5. Modelos de Datos Principales 7
+6. Requisitos Tecnicos y Estimacion de Recursos 7
+7. Alternativa: Django + SQLite 8
+7.1 Ventajas de Django para SIGESAT . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 8
+7.2 Cuando elegir Django sobre Flask . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 8
+8. Recomendaciones a Futuro 9
+8.1 Mejoras inmediatas (post-lanzamiento) . . . . . . . . . . . . . . . . . . . . . . . . . 9
+8.2 Evolucion de mediano plazo (6-12 meses) . . . . . . . . . . . . . . . . . . . . . . . . 9
+8.3 Vision a largo plazo (1-2 anos) . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 10
+9. Otras Ideas y Consideraciones Adicionales 11
+9.1 Calculo del indice de brecha . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 11
+9.2 Benchmarking entre servicios . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 11
+9.3 Historial de cambios (auditoria) . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 11
+9.4 Grafico radar para las tres dimensiones . . . . . . . . . . . . . . . . . . . . . . . . 11
+9.5 Semilla de datos (seed data) para testing . . . . . . . . . . . . . . . . . . . . . . . 12
+9.6 Internacionalizacion (i18n) . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 12
+10. Plan de Desarrollo Sugerido 12
+1. Resumen del Contexto del Proyecto
+El Sistema de Gestion de Encuestas de Satisfaccion del Cliente (SIGESAT) es una aplicacion web
+propuesta para Soluciones DTeam S.U.R.L., empresa cubana del sector de tecnologias de la
+informacion. El proyecto surge de la necesidad de digitalizar un proceso que actualmente se ejecuta de
+forma completamente manual mediante formularios impresos en papel, lo cual genera ineficiencias
+significativas en la transcripcion de datos, la consulta de historicos y la generacion de reportes
+estadisticos consolidados.
+El sistema debe permitir el registro de clientes, la gestion de encuestas con calificaciones cuantitativas
+(escala 1-5 de importancia y satisfaccion) organizadas en tres dimensiones (Relacion con el Cliente,
+Cumplimiento del Contrato y Calidad Tecnica del Servicio), la captura de respuestas cualitativas y la
+generacion de reportes estadisticos. La aplicacion sera desplegada en los servidores locales de la
+empresa y accedida exclusivamente a traves de navegadores web desde la red interna. No se requieren
+versiones moviles, integraciones con sistemas externos ni funcionalidades de inteligencia artificial en
+esta fase del proyecto.
+Factores clave del proyecto:
+Factor Detalle
+Tipo de aplicacion Web interna (CRUD + reportes estadisticos)
+Despliegue Servidor local on-premise de la empresa
+Usuarios estimados 5-10 personas (Mercadotecnia + Gerencia)
+Volumen de datos Bajo (encuestas periodicas, no transaccional)
+Base de datos Embebida (requerimiento explicito del informe)
+Complejidad CRUD clasico + calculos estadisticos + exportacion PDF/Excel
+Infraestructura Contexto cubano: conectividad limitada, hardware modesto
+Tabla 1: Factores clave del contexto del proyecto SIGESAT
+2. Stack Tecnologico Recomendado
+Tras analizar las caracteristicas del proyecto, se recomienda un stack tecnologico que equilibra
+simplicidad, bajo consumo de recursos, facilidad de mantenimiento y madurez de las herramientas. El
+principio rector es evitar la sobre-ingenieria: cada componente seleccionado responde a una necesidad
+concreta del sistema, sin incorporar complejidad gratuita que complique el despliegue y el
+mantenimiento a largo plazo en un entorno con recursos limitados.
+2.1 Componentes principales
+Capa Tecnologia Justificacion
+Backend Flask (Python)
+Minimalista, extensible, sin magia oculta. Ideal para proyectos
+pequenos-medianos.
+ORM Flask-SQLAlchemy
+Abstraccion de BD madura, soporta SQLite nativamente,
+migraciones con Alembic.
+Base de
+datos
+SQLite
+Embebida, zero-config, un archivo .db. Cumple el requisito del
+informe.
+Templates Jinja2
+Server-side rendering, integracion nativa con Flask, sin JS
+framework.
+Frontend UI Bootstrap 5
+Componentes responsive listos, tablas, formularios, modales
+sin esfuerzo.
+Graficos Chart.js
+Ligero (~60KB), barras, lineas, radar. Suficiente para reportes de
+satisfaccion.
+Interactivida
+d
+Alpine.js (opcional) Para pequenas interacciones UI sin peso de un framework SPA.
+Autenticacio
+n
+Flask-Login Gestion de sesiones y roles (Mercadotecnia / Gerencia).
+Formularios Flask-WTF Validacion server-side, proteccion CSRF, integracion con Jinja2.
+Exportacion
+PDF
+ReportLab
+Generacion de PDFs nativos en Python, sin dependencias del
+sistema.
+Exportacion
+Excel
+openpyxl
+Crea archivos .xlsx reales, puro Python, sin necesidad de
+LibreOffice.
+Servidor
+WSGI
+Gunicorn (Linux) / Waitress
+(Windows)
+Servidor de produccion robusto, multiproceso, bajo consumo.
+Proxy
+inverso
+Nginx (Linux) / IIS
+(Windows)
+Sirve archivos estaticos, SSL, compresion gzip.
+Tabla 2: Componentes del stack tecnologico recomendado
+2.2 Por que este stack y no otro
+SQLite es exactamente lo que pide el documento. El informe establece explicitamente la necesidad de
+una "base de datos embebida". SQLite no requiere instalacion separada, no hay servidor de BD que
+mantener, y el archivo .db se respalda copiando un unico archivo. Para el volumen de encuestas de una
+empresa mediana cubana (decenas a cientos de encuestas por periodo), SQLite maneja sin problemas
+cientos de miles de registros. Su limitante de escrituras concurrentes no es un problema: con 5-10
+usuarios internos, la contencion es practicamente inexistente.
+Python es rey en procesamiento de datos y reportes. Los reportes estadisticos que SIGESAT necesita
+(promedios por aspecto y dimension, tendencias, comparativas entre periodos) son triviales con
+Python. ReportLab para PDF y openpyxl para Excel son las librerias mas maduras y probadas del
+ecosistema. Ningun otro lenguaje ofrece esta combinacion de simplicidad para CRUD web y potencia
+para generacion de reportes sin cambiar de ecosistema.
+Flask es minimalista pero extensible. No impone decisiones de arquitectura, pero si necesitas
+autenticacion (Flask-Login), ORM (Flask-SQLAlchemy), formularios (Flask-WTF) o migraciones
+(Flask-Migrate/Alembic), los agregas como plug-ins. No hay magia oculta como en Django. Para un
+proyecto de practica profesional donde un desarrollador debe entender y mantener todo el sistema,
+esta transparencia es invaluable.
+Server-Side Rendering elimina complejidad innecesaria. Para una app interna con menos de 10
+usuarios, no se necesita React, Vue ni Angular. Jinja2 renderiza las vistas en el servidor, la aplicacion
+funciona sin JavaScript pesado, y la experiencia de usuario es mas que suficiente para formularios de
+captura y tablas de datos. Separar frontend y backend en dos proyectos independientes seria
+complejidad gratuita sin beneficio tangible.
+Bootstrap 5 da UI profesional sin esfuerzo. Tablas, formularios, modales, navegacion responsive y
+sistema de grid: todo incluido. Chart.js anade graficos estadisticos con menos de 60KB. Alpine.js
+(opcional, ~15KB) cubre pequenas interacciones como toggles y validaciones en el cliente sin el peso de
+un framework SPA completo.
+3. Stacks Descartados y Por Que
+Es importante documentar las alternativas que se consideraron y se descartaron, para que quede claro
+que la decision no fue arbitraria sino basada en el analisis del contexto especifico del proyecto. Cada
+una de estas opciones seria perfectamente valida en un contexto diferente, pero representan
+sobre-ingenieria para los requisitos, volumen y restricciones de SIGESAT.
+Stack Razon de descarte
+Next.js + Prisma +
+PostgreSQL
+SSR/SSG innecesario para app interna. Prisma agrega complejidad de
+configuracion. PostgreSQL requiere mantener un servidor de BD separado.
+Node.js consume mas RAM que Python+Gunicorn para la misma carga.
+React/Vue SPA + API REST
+separada
+Dos proyectos que mantener (frontend + backend). Complejidad de gestion de
+estado en el cliente. API REST innecesaria para ~10 usuarios internos que
+acceden desde la red local.
+Spring Boot + Angular
+La JVM consume 256-512MB solo al arrancar. Boilerplate masivo (anotaciones,
+configuracion XML). Angular es excesivo para un UI de formularios y tablas.
+Requiere JDK en el servidor.
+Django REST + React
+Agrega la complejidad de una API + un SPA sin beneficio real sobre SSR. Si se va
+a usar Django, mejor usar Django Templates directo y evitar la capa de API.
+Docker + Kubernetes
+Para desplegar una app en un solo servidor local, la orquestacion de
+contenedores es absurda. Docker solo puede ser util para reproducibilidad del
+entorno, pero K8s es definitivamente excesivo.
+Laravel + Vue.js
+PHP es perfectamente valido, pero el ecosistema de Python ofrece mejor
+soporte para generacion de reportes (ReportLab, openpyxl) y calculos
+estadisticos que PHP.
+Tabla 3: Stacks descartados con su justificacion
+4. Arquitectura Propuesta
+La arquitectura sigue un patron monolitico clasico: una unica aplicacion Flask que sirve tanto las
+paginas HTML (renderizadas en el servidor con Jinja2) como los endpoints de datos para los graficos
+(Chart.js consume JSON via fetch). Toda la logica de negocio, acceso a datos y generacion de reportes
+reside en el mismo proceso, simplificando el despliegue y mantenimiento.
+4.1 Diagrama de despliegue
+Capa Componente Funcion
+Cliente Navegador web
+Accede via http://servidor-local. Renderiza HTML+CSS+JS enviado
+por Flask.
+Proxy Nginx / IIS
+Sirve archivos estaticos (CSS, JS, imagenes), compresion gzip, SSL
+si se requiere.
+Aplicacion Gunicorn + Flask
+Procesa peticiones HTTP, ejecuta logica de negocio, renderiza
+templates.
+Datos SQLite (archivo .db)
+Almacena clientes, encuestas, respuestas, usuarios. Un solo
+archivo, backup trivial.
+Reportes ReportLab + openpyxl Genera PDFs y archivos Excel para exportacion de resultados.
+Tabla 4: Componentes de la arquitectura por capa
+4.2 Estructura del proyecto
+La siguiente estructura organiza el codigo de manera modular, separando responsabilidades por capa
+funcional. Cada modulo de rutas (routes) corresponde a un area funcional del sistema, lo que facilita la
+localizacion de codigo y el trabajo colaborativo si el equipo crece.
+Ruta Descripcion
+sigesat/ Directorio raiz del proyecto
+app/__init__.py Factory de la aplicacion Flask (create_app)
+app/models.py Modelos SQLAlchemy: Cliente, Encuesta, Aspecto, Respuesta, etc.
+app/routes/auth.py Login/logout, gestion de sesiones y roles
+app/routes/clientes.py CRUD de clientes con filtros
+app/routes/encuestas.py Gestion de encuestas y captura de respuestas
+app/routes/reportes.py Generacion de reportes y exportacion PDF/Excel
+app/routes/admin.py Gestion de usuarios y configuracion de aspectos/servicios
+app/templates/ Templates Jinja2 (base.html, clientes/, encuestas/, reportes/)
+app/static/css/ Estilos personalizados (complemento de Bootstrap 5)
+app/static/js/ Chart.js configs, Alpine.js components, validaciones
+app/utils/pdf_generator.py Logica de generacion de reportes PDF con ReportLab
+app/utils/excel_export.py Logica de exportacion a Excel con openpyxl
+instance/sigesat.db Base de datos SQLite (se crea automaticamente)
+config.py Configuracion por ambiente (dev, produccion, testing)
+requirements.txt Dependencias Python del proyecto
+run.py Punto de entrada para ejecutar la aplicacion
+Tabla 5: Estructura de directorios del proyecto SIGESAT
+5. Modelos de Datos Principales
+Los siguientes modelos se derivan directamente del analisis de la encuesta actual y los requisitos
+funcionales del informe. La estructura refleja las tres dimensiones de evaluacion (Relacion con el
+Cliente, Cumplimiento del Contrato y Calidad Tecnica del Servicio), los aspectos dentro de cada
+dimension, las calificaciones cuantitativas y las respuestas cualitativas. Se incluye tambien el modelo
+de Usuario para control de acceso por roles.
+Entidad Atributos clave Relaciones
+Cliente
+codigo_revop, nombre, tipo, institucion, telefono,
+correo, direccion
+1:N con Encuesta
+Dimension nombre (Relacion, Cumplimiento, Calidad Tecnica) 1:N con Aspecto
+Aspecto nombre, dimension_id, activo
+N:1 con Dimension, 1:N con
+Respuesta
+Servicio nombre, descripcion 1:N con Encuesta
+Encuesta cliente_id, servicio_id, fecha_aplicacion, estado
+N:1 con Cliente y Servicio, 1:N
+con Respuesta
+Respuesta
+encuesta_id, aspecto_id, cal_importancia (1-5),
+cal_satisfaccion (1-5)
+N:1 con Encuesta y Aspecto
+RespuestaCualit
+ativa
+encuesta_id, motivo_eleccion, satisfaccion_general,
+comparacion, intencion_recompra, recomendacion,
+sugerencias
+1:1 con Encuesta
+Usuario
+username, password_hash, rol
+(mercadotecnia/gerencia)
+Acceso a funcionalidades segun
+rol
+Tabla 6: Entidades principales del modelo de datos
+6. Requisitos Tecnicos y Estimacion de Recursos
+Uno de los criterios fundamentales para la seleccion del stack fue el bajo consumo de recursos, dado
+que la aplicacion correra en un servidor local de la empresa en Cuba, donde la infraestructura de
+hardware puede ser limitada. La siguiente tabla muestra la estimacion de recursos necesarios para
+poner en produccion SIGESAT con el stack recomendado.
+Recurso Minimo Recomendado
+RAM 512 MB 1 GB
+CPU 1 nucleo 2 nucleos
+Disco (aplicacion) 200 MB 500 MB
+Disco (base de datos) < 10 MB por ano < 50 MB por ano
+Sistema operativo
+Linux (Ubuntu 20.04+) o Windows
+Server
+Linux (Ubuntu 22.04 LTS)
+Python 3.8+ 3.11+
+Navegador cliente Cualquier navegador moderno Chrome/Firefox ultima version
+Tabla 7: Requisitos tecnicos minimos y recomendados
+Para poner en perspectiva estos numeros: una aplicacion Spring Boot con PostgreSQL requeriria al
+menos 2 GB de RAM solo para arrancar (JVM + servidor de BD), mientras que un stack Node.js con
+Prisma y PostgreSQL consumiria entre 512 MB y 1 GB sin atender ninguna peticion. El stack Flask +
+SQLite + Gunicorn arranca en menos de 100 MB de RAM y atiende peticiones con un consumo total
+inferior a 256 MB bajo carga normal.
+7. Alternativa: Django + SQLite
+Si el equipo de desarrollo prefiere un framework con mas "baterias incluidas", Django es la alternativa
+natural. Comparte el mismo lenguaje (Python), la misma base de datos (SQLite) y las mismas librerias
+de exportacion (ReportLab, openpyxl), pero ofrece funcionalidades adicionales que pueden acelerar el
+desarrollo a costa de mayor convencion y algo de sobrecarga.
+7.1 Ventajas de Django para SIGESAT
+• Django Admin: Panel de administracion automatico que proporciona CRUD completo para todas
+las entidades sin escribir codigo. Esto cubre inmediatamente los requisitos de gestion de
+usuarios, aspectos, servicios y configuracion (RF#11, RF#12, RF#13), reduciendo
+significativamente el tiempo de desarrollo.
+• ORM integrado: Django ORM tiene migraciones automaticas, lo que simplifica la evolucion del
+esquema de datos a lo largo del proyecto.
+• Autenticacion integrada: El sistema de usuarios, grupos y permisos de Django esta listo para
+usar, incluyendo sesiones, login/logout y proteccion de vistas por decoradores.
+• Convencion sobre configuracion: Estructura de proyecto predecible que facilita la incorporacion
+de nuevos desarrolladores al equipo.
+7.2 Cuando elegir Django sobre Flask
+Criterio Elige Flask si... Elige Django si...
+Experiencia del
+equipo
+Quieres aprender como funciona cada
+pieza
+Prefieres productividad rapida con
+convencion
+Panel de admin
+Construiras las vistas de admin
+manualmente
+Necesitas CRUD rapido para
+configuracion y usuarios
+Flexibilidad
+Quieres controlar cada decision de
+arquitectura
+Estas conforme con las convenciones de
+Django
+Tamanho del equipo 1-2 desarrolladores
+3+ desarrolladores que necesitan
+estructura comun
+Tabla 8: Comparacion Flask vs Django para SIGESAT
+8. Recomendaciones a Futuro
+El stack recomendado para la version inicial de SIGESAT prioriza la simplicidad y el bajo consumo de
+recursos. Sin embargo, es importante planificar la evolucion del sistema para que, si las necesidades de
+la empresa crecen, la transicion a tecnologias mas potentes sea gradual y sin reescrituras completas.
+Las siguientes recomendaciones se organizan por horizonte temporal, desde mejoras inmediatas hasta
+transformaciones arquitectonicas de mediano plazo.
+8.1 Mejoras inmediatas (post-lanzamiento)
+• Backup automatico de SQLite: Implementar un cron job que copie el archivo .db a una ubicacion
+de respaldo cada noche. SQLite es robusto, pero un fallo de hardware sin backup es catastrofico.
+El script puede comprimir el archivo con gzip para ahorrar espacio.
+• Logging estructurado: Integrar el modulo logging de Python con rotacion de archivos para
+registrar errores, accesos y operaciones criticas. Esto facilita la depuracion en produccion y la
+auditoria de cambios en los datos.
+• Tests automatizados: Escribir pruebas unitarias para los modelos y la logica de calculo de
+promedios (RF#8), y pruebas de integracion para los flujos principales (crear encuesta, capturar
+respuestas, generar reporte). pytest es la herramienta estandar en el ecosistema Python.
+• Variables de entorno: Mover todas las configuraciones sensibles (SECRET_KEY, ruta de la BD) a
+variables de entorno o un archivo .env, utilizando la libreria python-dotenv. Esto evita exponer
+credenciales en el codigo fuente.
+• Paginacion: Implementar paginacion en todas las vistas de listado (clientes, encuestas) usando el
+paginador integrado de Flask-SQLAlchemy o Django. Mejora el rendimiento y la usabilidad
+cuando la cantidad de registros crece.
+8.2 Evolucion de mediano plazo (6-12 meses)
+• Migracion a PostgreSQL: Si el volumen de encuestas crece significativamente o si la empresa
+necesita reportes concurrentes pesados, SQLite puede convertirse en un cuello de botella. La
+migracion de SQLite a PostgreSQL con SQLAlchemy o Django ORM es directa: se cambia la cadena
+de conexion y se ejecutan las migraciones. El codigo de la aplicacion no necesita modificaciones
+sustanciales.
+• Envio automatico de encuestas por correo: El informe lo descarta del alcance inicial, pero es una
+mejora natural. Con Flask-Mail (o la alternativa en Django) se puede enviar un enlace unico a
+cada cliente para que complete la encuesta directamente en el navegador, eliminando la
+intermediacion del personal de mercadotecnia.
+• API REST parcial: Si en el futuro se necesita una aplicacion movil o integracion con otro sistema,
+se puede exponer un subset de endpoints como API REST utilizando Flask-RESTful o Django REST
+Framework, sin necesidad de reescribir la aplicacion. Los templates Jinja2 existentes conviven
+perfectamente con endpoints que devuelven JSON.
+• Dashboard en tiempo real: Agregar un tablero de indicadores clave (KPIs) que muestre metricas
+de satisfaccion actualizadas en tiempo real. Con Server-Sent Events (SSE) o polling periodico
+desde el cliente, se puede lograr esta funcionalidad sin la complejidad de WebSockets.
+• Notificaciones internas: Implementar alertas automaticas cuando una encuesta arroje resultados
+criticos (satisfaccion promedio inferior a 2, por ejemplo), enviando notificaciones por correo al
+personal de gerencia.
+8.3 Vision a largo plazo (1-2 anos)
+• Contenerizacion con Docker: Si la empresa adopta Docker, empaquetar la aplicacion en un
+contenedor garantiza reproducibilidad del entorno y simplifica las actualizaciones. Un Dockerfile
+basico para Flask + SQLite ocupa menos de 200 MB de imagen y se despliega con un solo
+comando.
+• Analisis predictivo: Con suficiente historico de encuestas, se pueden aplicar modelos estadisticos
+simples (regresion lineal, series temporales) para predecir tendencias de satisfaccion y detectar
+anomalias. Python es el lenguaje ideal para esto, con librerias como scikit-learn, statsmodels o
+incluso integraciones con modelos de lenguaje para analisis de sentimiento en las sugerencias
+cualitativas.
+• Integracion con sistemas internos: Conectar SIGESAT con el sistema de gestion de la empresa
+(CRM, ERP) para sincronizar automaticamente los datos de clientes y servicios, eliminando la
+duplicacion de datos y reduciendo errores.
+• Version movil responsiva: Aunque el informe descarta una version movil, mejorar la
+responsividad de Bootstrap 5 para que la aplicacion sea usable en tablets y telefonos permite que
+gerentes revisen reportes desde cualquier dispositivo dentro de la red.
+9. Otras Ideas y Consideraciones Adicionales
+Mas alla del stack tecnologico y las recomendaciones de evolucion, existen ideas adicionales que
+pueden agregar valor al proyecto desde la fase de desarrollo o mejorar la calidad del producto final.
+Estas ideas no son estrictamente necesarias para cumplir los requisitos funcionales, pero representan
+mejoras de calidad que marcan la diferencia entre un sistema funcional y un sistema profesional.
+9.1 Calculo del indice de brecha
+Dado que el sistema captura tanto la calificacion de importancia como la de satisfaccion para cada
+aspecto evaluado, se puede calcular automaticamente un "indice de brecha" como la diferencia entre
+importancia y satisfaccion. Este indice es una herramienta de gestion poderosa: los aspectos con alta
+importancia pero baja satisfaccion (brecha negativa grande) representan las areas criticas que
+requieren atencion inmediata, mientras que los aspectos con baja importancia y alta satisfaccion
+indican areas donde la empresa esta invirtiendo recursos en exceso. Visualizar esta brecha en un
+grafico de dispersion (importancia vs. satisfaccion) proporciona a la gerencia un mapa de prioridades
+que va mas alla de los simples promedios. Este calculo no requiere cambios en la estructura de datos,
+ya que ambas calificaciones ya estan modeladas en la entidad Respuesta.
+9.2 Benchmarking entre servicios
+La entidad Servicio ya permite asociar encuestas a tipos de servicio especificos (desarrollo de
+aplicaciones, seguridad informatica, soporte tecnico, etc.). Aprovechando esta relacion, se puede
+generar un reporte comparativo que muestre los niveles de satisfaccion promedio por servicio,
+permitiendo a la gerencia identificar que servicios tienen mejor percepcion y cuales necesitan mejoras.
+Este tipo de benchmarking interno es especialmente valioso para empresas de servicios tecnologicos
+como Soluciones DTeam, donde la calidad percibida varia significativamente entre lineas de servicio.
+9.3 Historial de cambios (auditoria)
+Para garantizar la trazabilidad de los datos, se puede implementar un sistema de auditoria que registre
+automaticamente quien modifico cada registro y cuando. Esto se logra agregando campos created_at,
+updated_at, created_by y updated_by a las entidades principales, o utilizando una libreria como
+SQLAlchemy-Continuum (Flask) o django-auditlog (Django) que registran un historial completo de
+cambios por entidad. En un sistema donde los datos alimentan decisiones gerenciales, poder rastrear
+la procedencia de cada calificacion es fundamental para la credibilidad de los reportes.
+9.4 Grafico radar para las tres dimensiones
+Las tres dimensiones de evaluacion (Relacion con el Cliente, Cumplimiento del Contrato y Calidad
+Tecnica del Servicio) se prestan naturalmente a una visualizacion en grafico radar (spider chart).
+Chart.js soporta este tipo de grafico nativamente. El grafico permite visualizar de un vistazo el perfil de
+satisfaccion del cliente: si una dimension esta significativamente mas baja que las otras, la deformacion
+del poligono lo hace inmediatamente visible. Este tipo de visualizacion es mas intuitiva que una tabla
+de promedios para la toma de decisiones gerenciales y se puede generar tanto para encuestas
+individuales como para promedios consolidados.
+9.5 Semilla de datos (seed data) para testing
+Crear un script de poblacion inicial que genere datos de prueba realistas (clientes, encuestas,
+respuestas) para facilitar el desarrollo y las demostraciones. Este script debe ser idempotente (se
+puede ejecutar multiples veces sin duplicar datos) y configurable (cantidad de encuestas, rango de
+fechas, distribucion de calificaciones). Para el desarrollo, tener datos representativos desde el inicio
+permite probar los reportes estadisticos y los graficos con datos que simulan el volumen y la
+variabilidad que el sistema tendra en produccion, evitando el clasico problema de desarrollar con datos
+vacios y descubrir problemas de rendimiento o UI solo cuando el sistema esta en produccion.
+9.6 Internacionalizacion (i18n)
+Aunque el sistema sera utilizado exclusivamente en espanol en su version inicial, disenar la interfaz con
+soporte para internacionalizacion desde el inicio es una decision de diseno que cuesta poco durante el
+desarrollo y mucho si se agrega despues. Flask-Babel (o Django i18n) permite extraer los textos de la
+interfaz a archivos de traduccion (.po/.mo) y cambiar el idioma de la aplicacion con una variable de
+configuracion. Si en el futuro la empresa necesita una version en ingles para clientes internacionales o
+certificaciones, la transicion sera directa sin reescribir templates.
+10. Plan de Desarrollo Sugerido
+Se propone un plan de desarrollo en fases incrementales, donde cada fase entrega funcionalidad
+utilizable y probada. Este enfoque permite obtener retroalimentacion temprana de los usuarios y
+ajustar prioridades sin esperar a que el sistema este completo. Cada fase se estima para un
+desarrollador trabajando a tiempo completo.
+Fase Duracion Entregables
+1. Fundamen
+tos
+1-2 semanas
+Proyecto configurado, modelos de datos, migraciones, autenticacion, layout
+base con Bootstrap
+2. CRUD
+Clientes
+1 semana Registro, edicion, eliminacion y consulta de clientes con filtros (RF#1-3)
+3. Gestion
+Encuestas
+2 semanas
+Creacion de encuestas, captura de calificaciones y respuestas cualitativas
+(RF#4-7), calculo automatico de promedios (RF#8)
+4. Reportes 2 semanas
+Reportes estadisticos consolidados (RF#9), tendencias (RF#10), graficos con
+Chart.js, exportacion PDF/Excel (RF#14)
+5. Administra
+cion
+1 semana
+Gestion de usuarios y roles (RF#12), configuracion de aspectos (RF#11) y
+servicios (RF#13)
+6. Pruebas y
+deploy
+1 semana
+Testing, correccion de bugs, despliegue en servidor de produccion,
+documentacion de usuario
+Tabla 9: Plan de desarrollo por fases
+La duracion total estimada es de 8 a 10 semanas para un desarrollador, lo cual es consistente con el
+marco temporal de una practica profesional. Las fases estan ordenadas por prioridad funcional: las
+primeras fases entregan el nucleo del sistema (gestion de datos), y las ultimas agregan la capa de valor
+estrategico (reportes y administracion). Si el tiempo es limitado, las fases 4 y 5 pueden simplificarse sin
+comprometer la funcionalidad esencial del sistema.

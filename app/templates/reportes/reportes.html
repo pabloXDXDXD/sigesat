@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container-fluid px-0">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">Reportes Estadisticos</h1>
+        <div class="d-flex gap-2">
+            <a id="btn-export-pdf" class="btn btn-danger" href="#">
+                Exportar PDF
+            </a>
+            <a id="btn-export-excel" class="btn btn-success" href="#">
+                Exportar Excel
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Form -->
+    <div class="card mb-4">
+        <div class="card-body py-3">
+            <form id="filtros-form" class="row g-2 align-items-center">
+                <div class="col-md-3">
+                    <select name="cliente_id" class="form-select">
+                        <option value="">Todos los Clientes</option>
+                        {% for c in clientes %}
+                        <option value="{{ c.cod_revop }}">{{ c.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select name="servicio_id" class="form-select">
+                        <option value="">Todos los Servicios</option>
+                        {% for s in servicios %}
+                        <option value="{{ s.id }}">{{ s.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <input type="date" name="fecha_desde" class="form-control" placeholder="Fecha Desde">
+                </div>
+                <div class="col-md-2">
+                    <input type="date" name="fecha_hasta" class="form-control" placeholder="Fecha Hasta">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">Generar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="stat-card text-center">
+                <div class="stat-label">Promedio Importancia</div>
+                <div class="stat-value" id="prom-importancia">--</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card text-center">
+                <div class="stat-label">Promedio Satisfaccion</div>
+                <div class="stat-value" id="prom-satisfaccion" style="color: var(--success);">--</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card text-center">
+                <div class="stat-label">Brecha General</div>
+                <div class="stat-value" id="brecha-general" style="color: var(--warning);">--</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">Dimensiones</div>
+                <div class="card-body">
+                    <p class="text-muted small mb-3">Comparacion de importancia vs satisfaccion por dimension</p>
+                    <canvas id="chart-dimensiones" height="250"></canvas>
+                    <div id="empty-dimensiones" class="text-center text-muted py-5 d-none">
+                        No hay datos para los filtros seleccionados.
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header">Tendencias</div>
+                <div class="card-body">
+                    <p class="text-muted small mb-3">Evolucion mensual de importancia y satisfaccion</p>
+                    <canvas id="chart-tendencias" height="250"></canvas>
+                    <div id="empty-tendencias" class="text-center text-muted py-5 d-none">
+                        No hay datos de tendencias para los filtros seleccionados.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // --- Create Charts ---
+    var ctx1 = document.getElementById('chart-dimensiones').getContext('2d');
+    var chartDimensiones = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+            labels: [],
+            datasets: [
+                { label: 'Importancia', data: [], backgroundColor: 'rgba(0, 59, 113, 0.7)', borderRadius: 6 },
+                { label: 'Satisfaccion', data: [], backgroundColor: 'rgba(0, 153, 255, 0.7)', borderRadius: 6 }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true, max: 5, title: { display: true, text: 'Puntaje' }, grid: { color: 'rgba(0,0,0,0.05)' } },
+                x: { grid: { display: false } }
+            },
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+
+    var ctx2 = document.getElementById('chart-tendencias').getContext('2d');
+    var chartTendencias = new Chart(ctx2, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [
+                {
+                    label: 'Importancia',
+                    data: [],
+                    borderColor: '#003B71',
+                    backgroundColor: 'rgba(0, 59, 113, 0.1)',
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#003B71'
+                },
+                {
+                    label: 'Satisfaccion',
+                    data: [],
+                    borderColor: '#0099FF',
+                    backgroundColor: 'rgba(0, 153, 255, 0.1)',
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#0099FF'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true, max: 5, title: { display: true, text: 'Puntaje' }, grid: { color: 'rgba(0,0,0,0.05)' } },
+                x: { grid: { display: false } }
+            },
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+
+    // --- Helper: build query string from form ---
+    function getFiltros() {
+        var form = document.getElementById('filtros-form');
+        var data = new FormData(form);
+        var params = new URLSearchParams();
+        for (var pair of data.entries()) {
+            if (pair[1]) {
+                params.set(pair[0], pair[1]);
+            }
+        }
+        return params;
+    }
+
+    // --- Load consolidated data ---
+    function cargarReportes() {
+        var params = getFiltros();
+        var filtrosObj = {};
+        params.forEach(function (val, key) { filtrosObj[key] = val; });
+
+        window.cargarReportes(filtrosObj).then(function (data) {
+            var emptyMsg = document.getElementById('empty-dimensiones');
+            var canvas = document.getElementById('chart-dimensiones');
+
+            if (!data || data.length === 0) {
+                canvas.classList.add('d-none');
+                emptyMsg.classList.remove('d-none');
+                document.getElementById('prom-importancia').textContent = '--';
+                document.getElementById('prom-satisfaccion').textContent = '--';
+                document.getElementById('brecha-general').textContent = '--';
+                return;
+            }
+
+            canvas.classList.remove('d-none');
+            emptyMsg.classList.add('d-none');
+
+            var totalImp = 0, totalSat = 0;
+            for (var i = 0; i < data.length; i++) {
+                totalImp += data[i].prom_importancia;
+                totalSat += data[i].prom_satisfaccion;
+            }
+            var avgImp = totalImp / data.length;
+            var avgSat = totalSat / data.length;
+
+            document.getElementById('prom-importancia').textContent = avgImp.toFixed(2);
+            document.getElementById('prom-satisfaccion').textContent = avgSat.toFixed(2);
+            document.getElementById('brecha-general').textContent = (avgImp - avgSat).toFixed(2);
+
+            var labels = data.map(function (d) { return d.nombre; });
+            var impData = data.map(function (d) { return d.prom_importancia; });
+            var satData = data.map(function (d) { return d.prom_satisfaccion; });
+
+            chartDimensiones.data.labels = labels;
+            chartDimensiones.data.datasets[0].data = impData;
+            chartDimensiones.data.datasets[1].data = satData;
+            chartDimensiones.update();
+        }).catch(function (err) {
+            console.error('Error loading report data:', err);
+        });
+    }
+
+    // --- Load trend data ---
+    function cargarTendencias() {
+        var params = getFiltros();
+        if (!params.has('meses')) {
+            params.set('meses', '12');
+        }
+        var filtrosObj = {};
+        params.forEach(function (val, key) { filtrosObj[key] = val; });
+
+        window.cargarTendencias(filtrosObj).then(function (data) {
+            var emptyMsg = document.getElementById('empty-tendencias');
+            var canvas = document.getElementById('chart-tendencias');
+
+            if (!data || data.length === 0) {
+                canvas.classList.add('d-none');
+                emptyMsg.classList.remove('d-none');
+                return;
+            }
+
+            canvas.classList.remove('d-none');
+            emptyMsg.classList.add('d-none');
+
+            var labels = data.map(function (d) { return d.periodo; });
+            var impData = data.map(function (d) { return d.prom_importancia; });
+            var satData = data.map(function (d) { return d.prom_satisfaccion; });
+
+            chartTendencias.data.labels = labels;
+            chartTendencias.data.datasets[0].data = impData;
+            chartTendencias.data.datasets[1].data = satData;
+            chartTendencias.update();
+        }).catch(function (err) {
+            console.error('Error loading trend data:', err);
+        });
+    }
+
+    // --- Update export button URLs ---
+    function actualizarExportURLs() {
+        var params = getFiltros().toString();
+        document.getElementById('btn-export-pdf').href = '/reportes/exportar/pdf?' + params;
+        document.getElementById('btn-export-excel').href = '/reportes/exportar/excel?' + params;
+    }
+
+    // --- Wire form submit ---
+    document.getElementById('filtros-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        cargarReportes();
+        cargarTendencias();
+        actualizarExportURLs();
+    });
+
+    document.querySelectorAll('#filtros-form select, #filtros-form input').forEach(function (el) {
+        el.addEventListener('change', actualizarExportURLs);
+    });
+
+    // --- Initial load ---
+    cargarReportes();
+    cargarTendencias();
+    actualizarExportURLs();
+});
+</script>
+{% endblock %}

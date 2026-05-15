@@ -1,0 +1,59 @@
+# SIGESAT — SDD Configuration
+# Generated: 2026-05-13
+# Mode: hybrid (openspec/ + Engram)
+
+project: sigesat
+label: Sistema de Gestión de Encuestas de Satisfacción del Cliente
+persistence: hybrid
+
+context: >
+  Web app for Soluciones DTeam S.U.R.L. (Cuban IT company). Replaces paper-based
+  customer satisfaction surveys with a digital system. ~5-10 internal users
+  (Mercadotecnia + Gerencia), local on-premise deployment, low data volume.
+  Professional practice project by Pablo Javier González Raya.
+
+stack:
+  backend: Flask (Python)
+  orm: Flask-SQLAlchemy
+  database: SQLite (embedded, instance/sigesat.db)
+  templates: Jinja2 (server-side rendering)
+  frontend: Bootstrap 5
+  charts: Chart.js
+  interactivity: Alpine.js (optional)
+  auth: Flask-Login
+  forms: Flask-WTF
+  pdf: ReportLab
+  excel: openpyxl
+  wsgi: Gunicorn (Linux) / Waitress (Windows)
+  proxy: Nginx (Linux) / IIS (Windows)
+
+strict_tdd: false
+  # No test runner detected — fresh project with no pyproject.toml, pytest.ini,
+  # tox.ini, or setup.cfg. pytest recommended for future setup.
+
+testing:
+  runner:
+    available: false
+    framework: null
+    command: null
+    recommended: pytest
+  layers:
+    unit: { available: false, tool: null }
+    integration: { available: false, tool: null }
+    e2e: { available: false, tool: null }
+  coverage:
+    available: false
+    command: null
+  quality:
+    linter: { available: false, tool: null }
+    type_checker: { available: false, tool: null }
+    formatter: { available: false, tool: null }
+
+phases:
+  proposal: { required: true }
+  spec: { required: true }
+  design: { required: true }
+  tasks: { required: true }
+  apply: { required: true }
+  verify: { required: true }
+  archive: { required: true }
