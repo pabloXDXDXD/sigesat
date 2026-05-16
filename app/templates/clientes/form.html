@@ -1,81 +1,49 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="container-fluid px-0">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h3 mb-0">{{ titulo }}</h1>
-        <a href="{{ url_for('clientes.listar') }}" class="btn btn-secondary">Volver</a>
-    </div>
+<div class="form-page">
+    <div class="card form-card">
+        <div class="card-body form-card-body">
+            <h2 class="form-card-title">{{ titulo }}</h2>
 
-    <div class="card">
-        <div class="card-body">
             <form method="POST" action="">
                 {{ form.hidden_tag() }}
 
-                <div class="row g-4">
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            {{ form.codigo_revop.label(class="form-label") }}
-                            {{ form.codigo_revop(class="form-control" + (" is-invalid" if form.codigo_revop.errors else "")) }}
-                            {% for error in form.codigo_revop.errors %}
-                            <div class="invalid-feedback d-block">{{ error }}</div>
-                            {% endfor %}
-                        </div>
-
-                        <div class="mb-3">
-                            {{ form.nombre.label(class="form-label") }}
-                            {{ form.nombre(class="form-control" + (" is-invalid" if form.nombre.errors else "")) }}
-                            {% for error in form.nombre.errors %}
-                            <div class="invalid-feedback d-block">{{ error }}</div>
-                            {% endfor %}
-                        </div>
-
-                        <div class="mb-3">
-                            {{ form.tipo.label(class="form-label") }}
-                            {{ form.tipo(class="form-select" + (" is-invalid" if form.tipo.errors else "")) }}
-                            {% for error in form.tipo.errors %}
-                            <div class="invalid-feedback d-block">{{ error }}</div>
-                            {% endfor %}
-                        </div>
-
-                        <div class="mb-3">
-                            {{ form.institucion.label(class="form-label") }}
-                            {{ form.institucion(class="form-control" + (" is-invalid" if form.institucion.errors else "")) }}
-                            {% for error in form.institucion.errors %}
-                            <div class="invalid-feedback d-block">{{ error }}</div>
-                            {% endfor %}
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="mb-3">
-                            {{ form.telefono.label(class="form-label") }}
-                            {{ form.telefono(class="form-control" + (" is-invalid" if form.telefono.errors else "")) }}
-                            {% for error in form.telefono.errors %}
-                            <div class="invalid-feedback d-block">{{ error }}</div>
-                            {% endfor %}
-                        </div>
-
-                        <div class="mb-3">
-                            {{ form.correo.label(class="form-label") }}
-                            {{ form.correo(class="form-control" + (" is-invalid" if form.correo.errors else "")) }}
-                            {% for error in form.correo.errors %}
-                            <div class="invalid-feedback d-block">{{ error }}</div>
-                            {% endfor %}
-                        </div>
-
-                        <div class="mb-3">
-                            {{ form.direccion.label(class="form-label") }}
-                            {{ form.direccion(class="form-control" + (" is-invalid" if form.direccion.errors else ""), rows=3) }}
-                            {% for error in form.direccion.errors %}
-                            <div class="invalid-feedback d-block">{{ error }}</div>
-                            {% endfor %}
-                        </div>
-                    </div>
+                <div class="mb-3">
+                    {{ form.codigo_revop.label(class="form-label") }}
+                    {{ form.codigo_revop(class="form-control" + (" is-invalid" if form.codigo_revop.errors else ""), readonly=not cliente) }}
+                    <div class="form-text">Se genera automaticamente al crear un nuevo cliente.</div>
+                    {% for error in form.codigo_revop.errors %}
+                    <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
                 </div>
 
-                <div class="d-flex gap-2 mt-4 pt-3 border-top">
-                    {{ form.submit(class="btn btn-primary") }}
+                <div class="mb-3">
+                    {{ form.nombre.label(class="form-label") }}
+                    {{ form.nombre(class="form-control" + (" is-invalid" if form.nombre.errors else ""), placeholder="Nombre completo o razon social") }}
+                    {% for error in form.nombre.errors %}
+                    <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    {{ form.tipo.label(class="form-label") }}
+                    {{ form.tipo(class="form-select" + (" is-invalid" if form.tipo.errors else "")) }}
+                    {% for error in form.tipo.errors %}
+                    <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-4">
+                    {{ form.institucion.label(class="form-label") }}
+                    {{ form.institucion(class="form-control" + (" is-invalid" if form.institucion.errors else ""), placeholder="Solo para empresas o entidades") }}
+                    {% for error in form.institucion.errors %}
+                    <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
                     <a href="{{ url_for('clientes.listar') }}" class="btn btn-secondary">Cancelar</a>
+                    {{ form.submit(class="btn btn-primary") }}
                 </div>
             </form>
         </div>

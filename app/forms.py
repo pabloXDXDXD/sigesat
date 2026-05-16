@@ -15,9 +15,6 @@ class ClienteForm(FlaskForm):
         ('entidad_gubernamental', 'Entidad Gubernamental'),
     ], validators=[DataRequired()])
     institucion = StringField('Institucion')
-    telefono = StringField('Telefono')
-    correo = StringField('Correo electronico', validators=[Optional(), Email()])
-    direccion = TextAreaField('Direccion')
     submit = SubmitField('Guardar')
 
     def validate_codigo_revop(self, field: StringField) -> None:
@@ -32,10 +29,9 @@ class ClienteForm(FlaskForm):
 class EncuestaForm(FlaskForm):
     cod_revop = SelectField('Cliente', coerce=str, validators=[DataRequired()])
     servicio_id = SelectField('Servicio', coerce=int, validators=[DataRequired()])
-    fecha_aplicacion = DateField('Fecha de Aplicacion', validators=[DataRequired()], format='%Y-%m-%d')
-    submit = SubmitField('Guardar')
+    submit = SubmitField('Crear Encuesta')
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.cod_revop.choices = [(c.cod_revop, f'{c.nombre} ({c.cod_revop})') for c in Cliente.query.filter_by(activo=True).order_by(Cliente.nombre).all()]
-        self.servicio_id.choices = [(s.id, s.nombre) for s in Servicio.query.order_by(Servicio.nombre).all()]
+        self.servicio_id.choices = [(s.id_servicio, s.nombre) for s in Servicio.query.order_by(Servicio.nombre).all()]

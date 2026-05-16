@@ -7,6 +7,16 @@ from app.forms import ClienteForm
 clientes_bp = Blueprint('clientes', __name__, url_prefix='/clientes')
 
 
+def _generate_cod_revop() -> str:
+    """Generate a unique cod_revop like CL-0001."""
+    last = Cliente.query.order_by(Cliente.cod_revop.desc()).first()
+    if last and last.cod_revop.startswith('CL-'):
+        num = int(last.cod_revop[3:]) + 1
+    else:
+        num = 1
+    return f'CL-{num:04d}'
+
+
 @clientes_bp.route('/')
 @login_required
 def listar() -> str:
@@ -36,16 +46,15 @@ def nuevo() -> Response | str:
             nombre=form.nombre.data,
             tipo=form.tipo.data,
             institucion=form.institucion.data or None,
-            telefono=form.telefono.data or None,
-            correo=form.correo.data or None,
-            direccion=form.direccion.data or None,
         )
         db.session.add(cliente)
         db.session.commit()
         flash('Cliente creado correctamente.', 'success')
         return redirect(url_for('clientes.listar'))
 
-    return render_template('clientes/form.html', form=form, titulo='Nuevo Cliente')
+    # Auto-generate cod_revop for new clients
+    form.codigo_revop.data = _generate_cod_revop()
+    return render_template('clientes/form.html', form=form, titulo='Nuevo Cliente', no_chrome=True)
 
 
 @clientes_bp.route('/<cod_revop>/editar', methods=['GET', 'POST'])
@@ -56,18 +65,14 @@ def editar(cod_revop: str) -> Response | str:
     form._cliente_cod = cliente.cod_revop
 
     if form.validate_on_submit():
-        cliente.cod_revop = form.codigo_revop.data
         cliente.nombre = form.nombre.data
         cliente.tipo = form.tipo.data
         cliente.institucion = form.institucion.data or None
-        cliente.telefono = form.telefono.data or None
-        cliente.correo = form.correo.data or None
-        cliente.direccion = form.direccion.data or None
         db.session.commit()
         flash('Cliente actualizado correctamente.', 'success')
         return redirect(url_for('clientes.listar'))
 
-    return render_template('clientes/form.html', form=form, titulo='Editar Cliente', cliente=cliente)
+    return render_template('clientes/form.html', form=form, titulo='Editar Cliente', cliente=cliente, no_chrome=True)
 
 
 @clientes_bp.route('/<cod_revop>/eliminar', methods=['POST'])

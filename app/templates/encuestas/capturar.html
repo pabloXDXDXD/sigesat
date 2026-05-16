@@ -1,134 +1,123 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="container-fluid px-0">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h1 class="h3 mb-1">Capturar Encuesta</h1>
-            <p class="text-muted mb-0">
-                Cliente: <strong>{{ encuesta.cliente.nombre }}</strong> |
-                Servicio: <strong>{{ encuesta.servicio.nombre }}</strong> |
-                Fecha: <strong>{{ encuesta.fecha_aplicacion }}</strong>
-            </p>
-        </div>
-        <span class="badge bg-{{ 'warning' if encuesta.estado == 'pendiente' else 'success' }} fs-6 px-3 py-2">
-            {{ encuesta.estado|capitalize }}
-        </span>
-    </div>
+<div class="form-page">
+    <div class="card form-card captura-card">
+        <div class="card-body form-card-body">
+            <h2 class="form-card-title">Capturar Encuesta</h2>
 
-    {% if promedios and promedios.total %}
-    <div class="row g-3 mb-4">
-        <div class="col-md-4">
-            <div class="stat-card text-center">
-                <div class="stat-label">Prom. Importancia</div>
-                <div class="stat-value">{{ promedios.total.promedio_importancia }}</div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="stat-card text-center">
-                <div class="stat-label">Prom. Satisfaccion</div>
-                <div class="stat-value" style="color: var(--success);">{{ promedios.total.promedio_satisfaccion }}</div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="stat-card text-center">
-                <div class="stat-label">Brecha</div>
-                <div class="stat-value" style="color: {{ 'var(--error)' if promedios.total.brecha > 1 else 'var(--warning)' if promedios.total.brecha > 0.5 else 'var(--info)' }};">{{ promedios.total.brecha }}</div>
-            </div>
-        </div>
-    </div>
-    {% endif %}
-
-    {% if not cuantitativas and not cualitativas %}
-    <div class="alert alert-warning">
-        No hay preguntas configuradas para esta encuesta. Ejecute <code>flask seed-questions --encuesta-id {{ encuesta.id_encuesta }}</code> para crearlas.
-    </div>
-    {% else %}
-    <form method="POST">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-        {% for cuant in cuantitativas %}
-        {% for cat in cuant.categorias %}
-        {% set aspectos = cat.aspectos %}
-        {% if aspectos %}
-        <div class="card mb-3">
-            <div class="card-header">{{ cat.nombre }}</div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table mb-0">
-                        <thead>
-                            <tr>
-                                <th style="width:40%">Aspecto</th>
-                                <th style="width:30%" class="text-center">Importancia (1-5)</th>
-                                <th style="width:30%" class="text-center">Satisfaccion (1-5)</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for aspecto in aspectos %}
-                            {% if aspecto.activo %}
-                            {% set r = respuestas.get(aspecto.id_aspecto) %}
-                            <tr>
-                                <td class="fw-medium">{{ aspecto.nombre }}</td>
-                                <td>
-                                    <select name="importancia_{{ aspecto.id_aspecto }}" class="form-select form-select-sm" required>
-                                        <option value="">—</option>
-                                        {% for i in range(1, 6) %}
-                                        <option value="{{ i }}" {{ 'selected' if r and r.importancia == i }}>{{ i }}</option>
-                                        {% endfor %}
-                                    </select>
-                                </td>
-                                <td>
-                                    <select name="satisfaccion_{{ aspecto.id_aspecto }}" class="form-select form-select-sm" required>
-                                        <option value="">—</option>
-                                        {% for i in range(1, 6) %}
-                                        <option value="{{ i }}" {{ 'selected' if r and r.satisfaccion == i }}>{{ i }}</option>
-                                        {% endfor %}
-                                    </select>
-                                </td>
-                            </tr>
-                            {% endif %}
-                            {% endfor %}
-                        </tbody>
-                    </table>
+            <div class="encuesta-info mb-4">
+                <div class="encuesta-info-row">
+                    <span class="encuesta-info-label">Cliente</span>
+                    <span class="encuesta-info-value">{{ encuesta.cliente.nombre }}</span>
+                </div>
+                <div class="encuesta-info-row">
+                    <span class="encuesta-info-label">Servicio</span>
+                    <span class="encuesta-info-value">{{ encuesta.servicio.nombre }}</span>
+                </div>
+                <div class="encuesta-info-row">
+                    <span class="encuesta-info-label">Fecha</span>
+                    <span class="encuesta-info-value">{{ encuesta.fecha_aplicacion.strftime('%d/%m/%Y') }}</span>
                 </div>
             </div>
-        </div>
-        {% endif %}
-        {% endfor %}
-        {% endfor %}
 
-        <!-- Qualitative Responses -->
-        {% if cualitativas %}
-        <div class="card mb-3">
-            <div class="card-header">Respuestas Cualitativas</div>
-            <div class="card-body">
-                <div class="row g-3">
+            <!-- Step indicator -->
+            <div class="step-indicator mb-4">
+                <div class="step done">
+                    <span class="step-number">&#10003;</span>
+                    <span class="step-label">Crear</span>
+                </div>
+                <div class="step-line"></div>
+                <div class="step active">
+                    <span class="step-number">2</span>
+                    <span class="step-label">Capturar</span>
+                </div>
+            </div>
+
+            {% if not cuantitativas and not cualitativas %}
+            <div class="alert alert-warning">
+                No hay preguntas configuradas para esta encuesta.
+            </div>
+            {% else %}
+            <form method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                {% for cuant in cuantitativas %}
+                {% for cat in cuant.categorias %}
+                {% set aspectos = cat.aspectos | selectattr('activo') | list %}
+                {% if aspectos %}
+                <div class="cat-section">
+                    <div class="cat-title">{{ cat.nombre }}</div>
+                    {% for aspecto in aspectos %}
+                    {% set r = respuestas.get(aspecto.id_aspecto) %}
+                    <div class="aspect-slider-row">
+                        <div class="aspect-slider-name">{{ aspecto.nombre }}</div>
+                        <div class="aspect-slider-controls">
+                            <div class="slider-field">
+                                <span class="slider-label">Importancia</span>
+                                <input type="range" name="importancia_{{ aspecto.id_aspecto }}" min="1" max="5" value="{{ r.importancia if r else '' }}" class="form-range" required />
+                                <div class="slider-value">{{ r.importancia if r else '—' }}</div>
+                            </div>
+                            <div class="slider-field">
+                                <span class="slider-label">Satisfaccion</span>
+                                <input type="range" name="satisfaccion_{{ aspecto.id_aspecto }}" min="1" max="5" value="{{ r.satisfaccion if r else '' }}" class="form-range" required />
+                                <div class="slider-value">{{ r.satisfaccion if r else '—' }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% endfor %}
+                {% endfor %}
+
+                <!-- Qualitative Responses -->
+                {% if cualitativas %}
+                <div class="cat-section cualitativas-section">
                     {% for cual in cualitativas %}
                     {% set opciones = cual.opciones.all() %}
                     {% set resp = resp_cuali_map.get(cual.id_pregunta) %}
-                    <div class="col-md-6">
+                    {% if opciones %}
+                    <div class="mb-3">
                         <label class="form-label">{{ cual.texto }}</label>
-                        {% if opciones %}
                         <select name="pregunta_{{ cual.id_pregunta }}" class="form-select">
                             <option value="">Seleccione...</option>
                             {% for opcion in opciones %}
                             <option value="{{ opcion.id_opcion }}" {{ 'selected' if resp and resp.id_opcion == opcion.id_opcion }}>{{ opcion.texto_opcion }}</option>
                             {% endfor %}
                         </select>
-                        {% else %}
-                        <textarea name="pregunta_{{ cual.id_pregunta }}" class="form-control" rows="3" placeholder="Escriba su respuesta...">{{ resp.texto_respuesta if resp and resp.texto_respuesta else '' }}</textarea>
-                        {% endif %}
                     </div>
+                    {% else %}
+                    <div class="sugerencia-field">
+                        <label class="form-label">{{ cual.texto }}</label>
+                        <textarea name="pregunta_{{ cual.id_pregunta }}" class="form-control sugerencia-textarea" rows="5" placeholder="Escriba su respuesta...">{{ resp.texto_respuesta if resp and resp.texto_respuesta else '' }}</textarea>
+                    </div>
+                    {% endif %}
                     {% endfor %}
                 </div>
-            </div>
-        </div>
-        {% endif %}
+                {% endif %}
 
-        <div class="d-flex gap-2">
-            <button type="submit" class="btn btn-primary btn-lg">Guardar Respuestas</button>
-            <a href="{{ url_for('encuestas.detalle', id=encuesta.id_encuesta) }}" class="btn btn-secondary btn-lg">Cancelar</a>
+                <div class="d-flex justify-content-end gap-2">
+                    <a href="{{ url_for('encuestas.detalle', id=encuesta.id_encuesta) }}" class="btn btn-secondary">Cancelar</a>
+                    <button type="submit" class="btn btn-primary">Guardar Respuestas</button>
+                </div>
+            </form>
+            {% endif %}
         </div>
-    </form>
-    {% endif %}
+    </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.form-range').forEach(function (slider) {
+        var valueDisplay = slider.parentElement.querySelector('.slider-value');
+        function update() {
+            valueDisplay.textContent = slider.value || '—';
+        }
+        slider.addEventListener('input', update);
+        update();
+    });
+});
+</script>
 {% endblock %}

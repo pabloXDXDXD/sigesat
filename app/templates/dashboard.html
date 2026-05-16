@@ -8,60 +8,54 @@
     <div class="row g-4 mb-4">
         <div class="col-md-3 col-sm-6">
             <div class="stat-card text-center">
-                <div class="stat-value">{{ total_clientes }}</div>
-                <div class="stat-label">Clientes</div>
-                <a href="{{ url_for('clientes.listar') }}" class="btn btn-sm btn-secondary mt-3">Ver clientes</a>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-2"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+                <div class="stat-value">{{ encuestas_mes }}</div>
+                <div class="stat-label">Encuestas del mes</div>
             </div>
         </div>
         <div class="col-md-3 col-sm-6">
             <div class="stat-card text-center">
-                <div class="stat-value" style="color: var(--warning);">{{ encuestas_pendientes }}</div>
-                <div class="stat-label">Pendientes</div>
-                <a href="{{ url_for('encuestas.listar', estado='pendiente') }}" class="btn btn-sm btn-secondary mt-3">Capturar</a>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></svg>
+                <div class="stat-value" style="color: var(--success);">{{ "{:.2f}".format(satisfaccion_promedio) if satisfaccion_promedio is not none else "—" }}</div>
+                <div class="stat-label">Satisfaccion promedio</div>
             </div>
         </div>
         <div class="col-md-3 col-sm-6">
             <div class="stat-card text-center">
-                <div class="stat-value" style="color: var(--success);">{{ encuestas_completadas }}</div>
-                <div class="stat-label">Completadas</div>
-                <a href="{{ url_for('encuestas.listar', estado='completada') }}" class="btn btn-sm btn-secondary mt-3">Ver</a>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-2"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/><path d="M12 8v8"/><path d="m8 12 4 4 4-4"/></svg>
+                <div class="stat-value" style="color: var(--info);">{{ "{:.2f}".format(brecha_promedio) if brecha_promedio is not none else "—" }}</div>
+                <div class="stat-label">Brecha promedio</div>
             </div>
         </div>
         <div class="col-md-3 col-sm-6">
             <div class="stat-card text-center">
-                <div class="stat-value" style="color: var(--blue-600);">{{ total_servicios }}</div>
-                <div class="stat-label">Servicios</div>
-                <a href="{{ url_for('reportes.index') }}" class="btn btn-sm btn-secondary mt-3">Reportes</a>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <div class="stat-value">{{ clientes_mes }}</div>
+                <div class="stat-label">Clientes atendidos</div>
             </div>
         </div>
     </div>
 
     <div class="row g-4">
-        <div class="col-lg-5">
-            <div class="card h-100">
-                <div class="card-header">Acciones Rapidas</div>
-                <div class="card-body">
-                    <div class="d-grid gap-2">
-                        <a href="{{ url_for('clientes.nuevo') }}" class="btn btn-primary">+ Nuevo Cliente</a>
-                        <a href="{{ url_for('encuestas.nueva') }}" class="btn btn-primary">+ Nueva Encuesta</a>
-                        <a href="{{ url_for('reportes.index') }}" class="btn btn-secondary">Ver Reportes</a>
-                    </div>
-                </div>
+        <div class="col-lg-4">
+            <h2 class="h6 mb-3">Acciones Rapidas</h2>
+            <div class="d-grid gap-2">
+                <a href="{{ url_for('encuestas.nueva') }}" class="btn btn-primary">+ Nueva Encuesta</a>
+                <a href="{{ url_for('reportes.index') }}" class="btn btn-secondary">Ver Reportes</a>
             </div>
         </div>
-        <div class="col-lg-7">
+        <div class="col-lg-8">
+            <h2 class="h6 mb-3">Ultimas Encuestas</h2>
             <div class="card h-100">
-                <div class="card-header">Ultimas Encuestas</div>
                 <div class="card-body p-0">
                     {% if ultimas_encuestas %}
                     <div class="table-responsive">
                         <table class="table mb-0">
-                            <thead>
+                            <thead class="text-muted">
                                 <tr>
                                     <th>Cliente</th>
                                     <th>Servicio</th>
                                     <th>Fecha</th>
-                                    <th>Estado</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -70,15 +64,6 @@
                                     <td>{{ e.cliente.nombre }}</td>
                                     <td>{{ e.servicio.nombre }}</td>
                                     <td>{{ e.fecha_aplicacion.strftime('%d/%m/%Y') }}</td>
-                                    <td>
-                                        {% if e.estado == 'pendiente' %}
-                                        <span class="badge bg-warning">Pendiente</span>
-                                        {% elif e.estado == 'completada' %}
-                                        <span class="badge bg-success">Completada</span>
-                                        {% elif e.estado == 'anulada' %}
-                                        <span class="badge bg-secondary">Anulada</span>
-                                        {% endif %}
-                                    </td>
                                 </tr>
                                 {% endfor %}
                             </tbody>
@@ -86,8 +71,7 @@
                     </div>
                     {% else %}
                     <div class="text-center text-muted py-5">
-                        <p class="mb-3">No hay encuestas registradas.</p>
-                        <a href="{{ url_for('encuestas.nueva') }}" class="btn btn-primary btn-sm">Crear primera encuesta</a>
+                        <p class="mb-0">Sin encuestas recientes.</p>
                     </div>
                     {% endif %}
                 </div>

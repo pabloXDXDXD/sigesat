@@ -1,6 +1,10 @@
+from datetime import datetime, date
+
 from flask import Blueprint, render_template, redirect, url_for, flash, request, Response
 from flask_login import login_user, logout_user, login_required, current_user
-from app.models import Usuario, Encuesta, Cliente, Servicio
+from sqlalchemy import func
+
+from app.models import Usuario, Encuesta, Cliente, Servicio, RespuestaAspecto
 from app import db, limiter
 
 auth_bp = Blueprint('auth', __name__, url_prefix='/auth')
@@ -40,13 +44,53 @@ def logout() -> Response:
 @auth_bp.route('/dashboard')
 @login_required
 def dashboard() -> str:
-    total_clientes = Cliente.query.count()
-    total_servicios = Servicio.query.count()
-    encuestas_pendientes = Encuesta.query.filter_by(estado='pendiente').count()
-    encuestas_completadas = Encuesta.query.filter_by(estado='completada').count()
-    ultimas_encuestas = Encuesta.query.order_by(Encuesta.fecha_aplicacion.desc()).limit(5).all()
-    return render_template('dashboard.html', total_clientes=total_clientes,
-                           total_servicios=total_servicios,
-                           encuestas_pendientes=encuestas_pendientes,
-                           encuestas_completadas=encuestas_completadas,
-                           ultimas_encuestas=ultimas_encuestas)
+    # Compute current month boundaries
+    today = date.today()
+    mes_inicio = date(today.year, today.month, 1)
+    if today.month == 12:
+        mes_siguiente = date(today.year + 1, 1, 1)
+    else:
+        mes_siguiente = date(today.year, today.month + 1, 1)
+
+    # Monthly metrics
+    encuestas_mes = db.session.query(func.count(Encuesta.id_encuesta)).filter(
+        Encuesta.fecha_aplicacion >= mes_inicio,
+        Encuesta.fecha_aplicacion < mes_siguiente,
+        Encuesta.estado == 'completada'
+    ).scalar() or 0
+
+    satisfaccion_promedio = db.session.query(func.avg(RespuestaAspecto.satisfaccion)).join(
+        Encuesta, RespuestaAspecto.id_encuesta == Encuesta.id_encuesta
+    ).filter(
+        Encuesta.fecha_aplicacion >= mes_inicio,
+        Encuesta.fecha_aplicacion < mes_siguiente
+    ).scalar()
+
+    brecha_promedio = db.session.query(
+        func.avg(RespuestaAspecto.importancia - RespuestaAspecto.satisfaccion)
+    ).join(
+        Encuesta, RespuestaAspecto.id_encuesta == Encuesta.id_encuesta
+    ).filter(
+        Encuesta.fecha_aplicacion >= mes_inicio,
+        Encuesta.fecha_aplicacion < mes_siguiente
+    ).scalar()
+
+    clientes_mes = db.session.query(func.count(func.distinct(Encuesta.cod_revop))).filter(
+        Encuesta.fecha_aplicacion >= mes_inicio,
+        Encuesta.fecha_aplicacion < mes_siguiente,
+        Encuesta.estado == 'completada'
+    ).scalar() or 0
+
+    # Recent surveys table
+    ultimas_encuestas = Encuesta.query.filter_by(estado='completada').order_by(
+        Encuesta.fecha_aplicacion.desc()
+    ).limit(5).all()
+
+    return render_template(
+        'dashboard.html',
+        encuestas_mes=encuestas_mes,
+        satisfaccion_promedio=satisfaccion_promedio,
+        brecha_promedio=brecha_promedio,
+        clientes_mes=clientes_mes,
+        ultimas_encuestas=ultimas_encuestas
+    )

@@ -76,6 +76,24 @@ def create_app(config: str = 'development') -> Flask:
             return redirect(url_for('auth.dashboard'))
         return redirect(url_for('auth.login'))
 
+    # === Breadcrumb context processor ===
+    _BREADCRUMB_MAP = {
+        'auth.dashboard': 'Inicio',
+        'clientes.listar': 'Clientes',
+        'clientes.nuevo': 'Nuevo Cliente',
+        'clientes.editar': 'Editar Cliente',
+        'encuestas.listar': 'Encuestas',
+        'encuestas.nueva': 'Nueva Encuesta',
+        'encuestas.detalle': 'Detalle Encuesta',
+        'captura.capturar': 'Capturar Encuesta',
+        'reportes.index': 'Reportes',
+    }
+
+    @app.context_processor
+    def inject_breadcrumb():
+        ep = request.endpoint or ''
+        return {'breadcrumb': _BREADCRUMB_MAP.get(ep, ep.split('.')[-1].capitalize())}
+
     # === Content Security Policy ===
     @app.after_request
     def add_csp_headers(response):

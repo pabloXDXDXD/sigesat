@@ -1,11 +1,75 @@
+from datetime import date
+
 from flask import Blueprint, render_template, redirect, url_for, flash, request, Response
 from flask_login import login_required
-from app.models import Encuesta, Cliente, Servicio, Pregunta, Cualitativa, Cuantitativa, RespuestaAspecto, RespuestaCualitativa, Aspecto
+from sqlalchemy import or_
+
+from app.models import (
+    Encuesta, Cliente, Servicio, Pregunta, Cualitativa, Cuantitativa,
+    RespuestaAspecto, RespuestaCualitativa, Aspecto, Categoria, Opcion,
+)
 from app import db
 from app.forms import EncuestaForm
 from app.helpers import calcular_promedios
 
 encuestas_bp = Blueprint('encuestas', __name__, url_prefix='/encuestas')
+
+
+def _seed_questions(encuesta_id: int) -> None:
+    """Create default questions for a new encuesta."""
+    # Cuantitativa: 3 categorias, 9 aspectos
+    cuant = Cuantitativa(
+        texto='Evaluacion cuantitativa del servicio',
+        id_encuesta=encuesta_id,
+    )
+    db.session.add(cuant)
+    db.session.flush()
+
+    categorias_data = {
+        'Relacion con el Cliente': [
+            'Atencion al cliente', 'Tiempo de respuesta', 'Amabilidad del personal',
+        ],
+        'Cumplimiento del Contrato': [
+            'Cumplimiento de plazos', 'Calidad de entregables', 'Comunicacion de avances',
+        ],
+        'Calidad Tecnica del Servicio': [
+            'Funcionalidad del sistema', 'Rendimiento', 'Seguridad',
+        ],
+    }
+
+    for cat_nombre, aspectos in categorias_data.items():
+        cat = Categoria(nombre=cat_nombre, id_pregunta=cuant.id_pregunta)
+        db.session.add(cat)
+        db.session.flush()
+        for asp_nombre in aspectos:
+            db.session.add(Aspecto(nombre=asp_nombre, id_categoria=cat.id_categoria))
+
+    # Cualitativas
+    cualitativa_data = [
+        ('Motivo de eleccion de la entidad', [
+            'Mejor servicio', 'Menor precio', 'Mayor profesionalidad', 'Unico centro', 'Otros',
+        ]),
+        ('Nivel general de satisfaccion', [
+            'Muy satisfecho', 'Satisfecho', 'Indiferente', 'Insatisfecho', 'Poco satisfecho',
+        ]),
+        ('Comparacion con expectativas', [
+            'Mucho mejor', 'Algo mejor', 'Tal como esperaba', 'Algo peor', 'Mucho peor',
+        ]),
+        ('Intencion de recompra', [
+            'Seguro que si', 'No sabe', 'Seguro que no',
+        ]),
+        ('Recomendacion a otras entidades', [
+            'Seguro que si', 'No sabe', 'Seguro que no',
+        ]),
+        ('Sugerencias de mejora', []),  # open text
+    ]
+
+    for texto, opciones in cualitativa_data:
+        cual = Cualitativa(texto=texto, id_encuesta=encuesta_id)
+        db.session.add(cual)
+        db.session.flush()
+        for texto_opcion in opciones:
+            db.session.add(Opcion(texto_opcion=texto_opcion, id_pregunta=cual.id_pregunta))
 
 
 @encuestas_bp.route('/')
@@ -14,16 +78,21 @@ def listar() -> str:
     page = request.args.get('page', 1, type=int)
     cod_revop = request.args.get('cliente_id', '')
     servicio_id = request.args.get('servicio_id', type=int)
-    estado = request.args.get('estado', '').strip()
+    q = request.args.get('q', '').strip()
 
-    query = Encuesta.query.order_by(Encuesta.fecha_aplicacion.desc())
+    query = Encuesta.query.join(Cliente).join(Servicio).order_by(Encuesta.fecha_aplicacion.desc())
 
     if cod_revop:
-        query = query.filter_by(cod_revop=cod_revop)
+        query = query.filter(Encuesta.cod_revop == cod_revop)
     if servicio_id:
-        query = query.filter_by(servicio_id=servicio_id)
-    if estado:
-        query = query.filter_by(estado=estado)
+        query = query.filter(Encuesta.id_servicio == servicio_id)
+    if q:
+        query = query.filter(
+            or_(
+                Cliente.nombre.ilike(f'%{q}%'),
+                Servicio.nombre.ilike(f'%{q}%'),
+            )
+        )
 
     pagination = query.paginate(page=page, per_page=15, error_out=False)
     encuestas = pagination.items
@@ -33,7 +102,7 @@ def listar() -> str:
     return render_template('encuestas/listar.html',
                          encuestas=encuestas, pagination=pagination,
                          clientes=clientes, servicios=servicios,
-                         filtro_cliente=cod_revop, filtro_servicio=servicio_id, filtro_estado=estado)
+                         filtro_cliente=cod_revop, filtro_servicio=servicio_id, q=q)
 
 
 @encuestas_bp.route('/nueva', methods=['GET', 'POST'])
@@ -43,15 +112,23 @@ def nueva() -> Response | str:
     if form.validate_on_submit():
         encuesta = Encuesta(
             cod_revop=form.cod_revop.data,
-            servicio_id=form.servicio_id.data,
-            fecha_aplicacion=form.fecha_aplicacion.data,
+            id_servicio=form.servicio_id.data,
+            fecha_aplicacion=date.today(),
             estado='pendiente'
         )
         db.session.add(encuesta)
+        db.session.flush()
+
+        # Auto-create questions for this encuesta
+        _seed_questions(encuesta.id_encuesta)
+
         db.session.commit()
         flash('Encuesta creada correctamente.', 'success')
-        return redirect(url_for('encuestas.listar'))
-    return render_template('encuestas/nueva.html', form=form)
+        return redirect(url_for('captura.capturar', id=encuesta.id_encuesta))
+
+    # Set default date for display
+    today = date.today().strftime('%d/%m/%Y')
+    return render_template('encuestas/nueva.html', form=form, no_chrome=True, today=today)
 
 
 @encuestas_bp.route('/<int:id>')

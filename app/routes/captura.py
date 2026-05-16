@@ -90,4 +90,5 @@ def capturar(id: int) -> Response | str:
                            cuantitativas=cuantitativas,
                            respuestas=respuestas_dict,
                            resp_cuali_map=resp_cuali_map,
-                           promedios=promedios)
+                           promedios=promedios,
+                           no_chrome=True)
