@@ -1414,6 +1414,15 @@ canvas {
 .kpi-value-warning { color: var(--warning); }
 .kpi-value-danger { color: var(--error); }
 
+/* --- Section Titles --- */
+.section-title {
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--foreground);
+  margin-bottom: var(--space-3);
+}
+
 /* --- Charts --- */
 .charts-grid {
   display: grid;

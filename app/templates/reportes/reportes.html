@@ -25,10 +25,10 @@
             <div class="filtro-group">
                 <label class="filtro-label">Periodo</label>
                 <select name="meses" class="filtro-select filtro-periodo">
-                    <option value="0">Todo el tiempo</option>
+                    <option value="0" selected>Todo el tiempo</option>
                     <option value="3">3 meses</option>
                     <option value="6">6 meses</option>
-                    <option value="12" selected>12 meses</option>
+                    <option value="12">12 meses</option>
                 </select>
             </div>
             <button type="submit" class="btn btn-primary btn-filtrar">
@@ -80,12 +80,9 @@
         </div>
     </div>
 
-    <!-- Tabla de Aspectos -->
+    <!-- Tabla de Aspectos Cuantitativos -->
+    <h2 class="section-title">Aspectos Cuantitativos</h2>
     <div class="card mb-4">
-        <div class="chart-header">
-            <span class="chart-title">Aspectos Cuantitativos</span>
-            <span class="chart-subtitle">Promedios por aspecto</span>
-        </div>
         <div class="table-responsive">
             <table class="table aspectos-table">
                 <thead>
@@ -106,11 +103,8 @@
     </div>
 
     <!-- Tendencia Mensual -->
+    <h2 class="section-title">Tendencia Mensual</h2>
     <div class="card chart-card mb-4">
-        <div class="chart-header">
-            <span class="chart-title">Tendencia Mensual</span>
-            <span class="chart-subtitle">Evolucion en el tiempo</span>
-        </div>
         <div class="chart-container">
             <canvas id="chart-tendencias"></canvas>
         </div>
@@ -118,21 +112,15 @@
     </div>
 
     <!-- Estadisticas Cualitativas -->
+    <h2 class="section-title">Estadisticas Cualitativas</h2>
     <div class="card mb-4">
-        <div class="chart-header">
-            <span class="chart-title">Estadisticas Cualitativas</span>
-            <span class="chart-subtitle">Top 2 respuestas por pregunta</span>
-        </div>
         <div id="cualitativas-stats-container" class="cualitativas-stats-container"></div>
         <div id="empty-cualitativas-stats" class="chart-empty d-none">No hay respuestas cualitativas</div>
     </div>
 
     <!-- Sugerencias Recientes -->
+    <h2 class="section-title">Sugerencias Recientes</h2>
     <div class="card cualitativas-card mb-4">
-        <div class="chart-header">
-            <span class="chart-title">Sugerencias Recientes</span>
-            <span class="chart-subtitle">Ultimas 20 sugerencias de mejora</span>
-        </div>
         <div id="cualitativas-feed" class="cualitativas-feed"></div>
         <div id="empty-cualitativas" class="chart-empty d-none">No hay sugerencias registradas</div>
     </div>
@@ -144,7 +132,6 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var brandPrimary = '#09090b';
-    var zinc500 = '#71717a';
     var zinc400 = '#a1a1aa';
     var zinc200 = '#e4e4e7';
     var green600 = '#16a34a';
@@ -194,6 +181,14 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
+    // Color helper for scores
+    function scoreColor(val) {
+        if (val >= 4.5) return green600;
+        if (val >= 3.5) return '#22c55e';
+        if (val >= 2.5) return orange500;
+        return red600;
+    }
+
     function getFiltros() {
         var form = document.getElementById('filtros-form');
         var data = new FormData(form);
@@ -203,7 +198,6 @@ document.addEventListener('DOMContentLoaded', function () {
                 params.set(pair[0], pair[1]);
             }
         }
-        // Convert meses to fecha_desde/fecha_hasta for /datos endpoint
         var meses = params.get('meses');
         if (meses && parseInt(meses) > 0) {
             var hoy = new Date();
@@ -222,7 +216,6 @@ document.addEventListener('DOMContentLoaded', function () {
         var params = new URLSearchParams();
         for (var pair of data.entries()) {
             if (pair[1]) {
-                // Convert meses=0 to a large number for tendencias
                 if (pair[0] === 'meses' && parseInt(pair[1]) === 0) {
                     params.set('meses', '999');
                 } else {
@@ -248,21 +241,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
                 var impEl = document.getElementById('prom-importancia');
                 impEl.textContent = g.prom_importancia.toFixed(2);
-                impEl.style.color = '';
+                impEl.style.color = scoreColor(g.prom_importancia);
 
                 var satEl = document.getElementById('prom-satisfaccion');
                 satEl.textContent = g.prom_satisfaccion.toFixed(2);
-                satEl.style.color = g.prom_satisfaccion >= g.prom_importancia ? green600 : red600;
+                satEl.style.color = scoreColor(g.prom_satisfaccion);
 
                 var brechaEl = document.getElementById('brecha-general');
                 brechaEl.textContent = g.brecha_general.toFixed(2);
-                if (g.brecha_general > 0.5) {
-                    brechaEl.style.color = red600;
-                } else if (g.brecha_general <= 0) {
-                    brechaEl.style.color = green600;
-                } else {
-                    brechaEl.style.color = '';
-                }
+                brechaEl.style.color = g.brecha_general > 0.5 ? red600 : (g.brecha_general <= 0 ? green600 : '');
 
                 document.getElementById('total-encuestas').textContent = g.total_encuestas;
             })
@@ -287,8 +274,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     else if (a.brecha <= 0) brechaClass = 'brecha-ok';
                     html += '<tr>' +
                         '<td>' + a.nombre + '</td>' +
-                        '<td class="text-center">' + a.prom_importancia.toFixed(2) + '</td>' +
-                        '<td class="text-center">' + a.prom_satisfaccion.toFixed(2) + '</td>' +
+                        '<td class="text-center score-val" style="color:' + scoreColor(a.prom_importancia) + '">' + a.prom_importancia.toFixed(2) + '</td>' +
+                        '<td class="text-center score-val" style="color:' + scoreColor(a.prom_satisfaccion) + '">' + a.prom_satisfaccion.toFixed(2) + '</td>' +
                         '<td class="text-center ' + brechaClass + '">' + a.brecha.toFixed(2) + '</td>' +
                         '</tr>';
                 }
@@ -340,11 +327,12 @@ document.addEventListener('DOMContentLoaded', function () {
                     html += '<div class="cualitativas-stats-group">';
                     html += '<div class="cualitativas-stats-question">' + grupo.pregunta + ' <span class="cualitativas-stats-total">(' + grupo.total_respuestas + ')</span></div>';
                     grupo.opciones.forEach(function (opt) {
+                        var barColor = scoreColor(opt.porcentaje / 100 * 5);
                         html += '<div class="cualitativas-stats-row">';
                         html += '<span class="cualitativas-stats-option">' + opt.opcion + '</span>';
                         html += '<span class="cualitativas-stats-count">' + opt.cantidad + '</span>';
-                        html += '<span class="cualitativas-stats-pct">' + opt.porcentaje.toFixed(1) + '%</span>';
-                        html += '<div class="pct-bar-bg"><div class="pct-bar-fill" style="width:' + opt.porcentaje + '%"></div></div>';
+                        html += '<span class="cualitativas-stats-pct" style="color:' + barColor + '">' + opt.porcentaje.toFixed(1) + '%</span>';
+                        html += '<div class="pct-bar-bg"><div class="pct-bar-fill" style="width:' + opt.porcentaje + '%;background:' + barColor + '"></div></div>';
                         html += '</div>';
                     });
                     html += '</div>';
