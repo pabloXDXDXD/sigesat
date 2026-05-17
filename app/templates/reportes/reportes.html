@@ -91,7 +91,6 @@
                 <thead>
                     <tr>
                         <th>Aspecto</th>
-                        <th>Categoria</th>
                         <th class="text-center">Importancia</th>
                         <th class="text-center">Satisfaccion</th>
                         <th class="text-center">Brecha</th>
@@ -99,7 +98,7 @@
                 </thead>
                 <tbody id="aspectos-tbody">
                     <tr class="empty-row">
-                        <td colspan="5" class="text-center text-muted">Aplica filtros para ver datos</td>
+                        <td colspan="4" class="text-center text-muted">Aplica filtros para ver datos</td>
                     </tr>
                 </tbody>
             </table>
@@ -277,7 +276,7 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(function (data) {
                 var tbody = document.getElementById('aspectos-tbody');
                 if (!data || data.length === 0) {
-                    tbody.innerHTML = '<tr class="empty-row"><td colspan="5" class="text-center text-muted">Sin datos</td></tr>';
+                    tbody.innerHTML = '<tr class="empty-row"><td colspan="4" class="text-center text-muted">Sin datos</td></tr>';
                     return;
                 }
                 var html = '';
@@ -288,7 +287,6 @@ document.addEventListener('DOMContentLoaded', function () {
                     else if (a.brecha <= 0) brechaClass = 'brecha-ok';
                     html += '<tr>' +
                         '<td>' + a.nombre + '</td>' +
-                        '<td class="text-muted">' + a.categoria + '</td>' +
                         '<td class="text-center">' + a.prom_importancia.toFixed(2) + '</td>' +
                         '<td class="text-center">' + a.prom_satisfaccion.toFixed(2) + '</td>' +
                         '<td class="text-center ' + brechaClass + '">' + a.brecha.toFixed(2) + '</td>' +

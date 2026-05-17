@@ -153,21 +153,20 @@ def get_aspectos_tabla(
     fecha_desde: Optional[str] = None,
     fecha_hasta: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
-    """Get a flat list of all aspects with metrics, grouped by name (not ID)."""
+    """Get a flat list of all aspects with metrics, grouped by name only."""
     query = db.session.query(
         Aspecto.nombre.label('nombre'),
-        Categoria.nombre.label('categoria'),
         func.avg(RespuestaAspecto.importancia).label('prom_importancia'),
-        func.avg(RespuestaAspecto.satisfaccion).label('prom_satisfaccion')
+        func.avg(RespuestaAspecto.satisfaccion).label('prom_satisfaccion'),
+        func.count(RespuestaAspecto.id_respuesta).label('total_respuestas')
     ).join(Aspecto, RespuestaAspecto.id_aspecto == Aspecto.id_aspecto
-    ).join(Categoria, Aspecto.id_categoria == Categoria.id_categoria
     ).join(Encuesta, RespuestaAspecto.id_encuesta == Encuesta.id_encuesta
     ).filter(Encuesta.estado == 'completada')
 
     query = _apply_filtros(query, cliente_id, servicio_id, fecha_desde, fecha_hasta)
 
-    # Group by name, not ID, since each encuesta creates its own Aspecto records
-    query = query.group_by(Aspecto.nombre, Categoria.nombre)
+    # Group by name only to merge aspects from different survey structures
+    query = query.group_by(Aspecto.nombre)
     rows = query.all()
 
     aspectos = []
@@ -176,7 +175,6 @@ def get_aspectos_tabla(
         prom_imp = round(float(r.prom_importancia), 2) if r.prom_importancia else 0
         aspectos.append({
             'nombre': r.nombre,
-            'categoria': r.categoria,
             'prom_importancia': prom_imp,
             'prom_satisfaccion': prom_sat,
             'brecha': round(prom_imp - prom_sat, 2),
