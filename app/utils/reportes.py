@@ -153,9 +153,8 @@ def get_aspectos_tabla(
     fecha_desde: Optional[str] = None,
     fecha_hasta: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
-    """Get a flat list of all aspects with metrics, sorted by nombre."""
+    """Get a flat list of all aspects with metrics, grouped by name (not ID)."""
     query = db.session.query(
-        Aspecto.id_aspecto.label('aspecto_id'),
         Aspecto.nombre.label('nombre'),
         Categoria.nombre.label('categoria'),
         func.avg(RespuestaAspecto.importancia).label('prom_importancia'),
@@ -167,7 +166,8 @@ def get_aspectos_tabla(
 
     query = _apply_filtros(query, cliente_id, servicio_id, fecha_desde, fecha_hasta)
 
-    query = query.group_by(Aspecto.id_aspecto, Categoria.id_categoria)
+    # Group by name, not ID, since each encuesta creates its own Aspecto records
+    query = query.group_by(Aspecto.nombre, Categoria.nombre)
     rows = query.all()
 
     aspectos = []
@@ -175,7 +175,6 @@ def get_aspectos_tabla(
         prom_sat = round(float(r.prom_satisfaccion), 2) if r.prom_satisfaccion else 0
         prom_imp = round(float(r.prom_importancia), 2) if r.prom_importancia else 0
         aspectos.append({
-            'id': r.aspecto_id,
             'nombre': r.nombre,
             'categoria': r.categoria,
             'prom_importancia': prom_imp,

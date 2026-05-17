@@ -25,6 +25,7 @@
             <div class="filtro-group">
                 <label class="filtro-label">Periodo</label>
                 <select name="meses" class="filtro-select filtro-periodo">
+                    <option value="0">Todo el tiempo</option>
                     <option value="3">3 meses</option>
                     <option value="6">6 meses</option>
                     <option value="12" selected>12 meses</option>
@@ -205,14 +206,14 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         // Convert meses to fecha_desde/fecha_hasta for /datos endpoint
         var meses = params.get('meses');
-        if (meses) {
+        if (meses && parseInt(meses) > 0) {
             var hoy = new Date();
             var desde = new Date();
             desde.setMonth(desde.getMonth() - parseInt(meses));
             params.set('fecha_desde', desde.toISOString().split('T')[0]);
             params.set('fecha_hasta', hoy.toISOString().split('T')[0]);
-            params.delete('meses');
         }
+        params.delete('meses');
         return params;
     }
 
@@ -222,7 +223,12 @@ document.addEventListener('DOMContentLoaded', function () {
         var params = new URLSearchParams();
         for (var pair of data.entries()) {
             if (pair[1]) {
-                params.set(pair[0], pair[1]);
+                // Convert meses=0 to a large number for tendencias
+                if (pair[0] === 'meses' && parseInt(pair[1]) === 0) {
+                    params.set('meses', '999');
+                } else {
+                    params.set(pair[0], pair[1]);
+                }
             }
         }
         return params;
