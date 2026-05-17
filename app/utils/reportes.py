@@ -3,7 +3,31 @@ from datetime import datetime
 from typing import Any, Dict, List, Optional
 from sqlalchemy import func
 from app import db
-from app.models import Encuesta, RespuestaAspecto, Aspecto, Categoria, Cliente, Servicio, RespuestaCualitativa
+from app.models import Encuesta, RespuestaAspecto, Aspecto, Categoria, Cliente, Servicio, RespuestaCualitativa, Pregunta, Cualitativa
+
+
+def _apply_filtros(query, cliente_id=None, servicio_id=None, fecha_desde=None, fecha_hasta=None):
+    """Apply common filters to a query."""
+    if cliente_id:
+        query = query.filter(Encuesta.cod_revop == cliente_id)
+    if servicio_id:
+        query = query.filter(Encuesta.servicio_id == servicio_id)
+    if fecha_desde:
+        query = query.filter(Encuesta.fecha_aplicacion >= datetime.strptime(fecha_desde, '%Y-%m-%d').date())
+    if fecha_hasta:
+        query = query.filter(Encuesta.fecha_aplicacion <= datetime.strptime(fecha_hasta, '%Y-%m-%d').date())
+    return query
+
+
+def _apply_filtros_obj(query, filtros):
+    """Apply filters from a dict object."""
+    return _apply_filtros(
+        query,
+        cliente_id=filtros.get('cliente_id'),
+        servicio_id=filtros.get('servicio_id'),
+        fecha_desde=filtros.get('fecha_desde'),
+        fecha_hasta=filtros.get('fecha_hasta'),
+    )
 
 
 def get_datos_consolidados(
@@ -26,14 +50,7 @@ def get_datos_consolidados(
     ).join(Encuesta, RespuestaAspecto.id_encuesta == Encuesta.id_encuesta
     ).filter(Encuesta.estado == 'completada')
 
-    if cliente_id:
-        query = query.filter(Encuesta.cod_revop == cliente_id)
-    if servicio_id:
-        query = query.filter(Encuesta.servicio_id == servicio_id)
-    if fecha_desde:
-        query = query.filter(Encuesta.fecha_aplicacion >= datetime.strptime(fecha_desde, '%Y-%m-%d').date())
-    if fecha_hasta:
-        query = query.filter(Encuesta.fecha_aplicacion <= datetime.strptime(fecha_hasta, '%Y-%m-%d').date())
+    query = _apply_filtros(query, cliente_id, servicio_id, fecha_desde, fecha_hasta)
 
     query = query.group_by(Aspecto.id_aspecto, Categoria.id_categoria).order_by(Categoria.id_categoria, Aspecto.nombre)
     rows = query.all()
@@ -96,6 +113,182 @@ def get_datos_tendencias(
         'prom_importancia': round(float(r.prom_importancia), 2) if r.prom_importancia else 0,
         'prom_satisfaccion': round(float(r.prom_satisfaccion), 2) if r.prom_satisfaccion else 0,
     } for r in query.all()]
+
+
+def get_globales(
+    cliente_id: Optional[str] = None,
+    servicio_id: Optional[int] = None,
+    fecha_desde: Optional[str] = None,
+    fecha_hasta: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Get global KPIs across all aspects."""
+    query = db.session.query(
+        func.avg(RespuestaAspecto.importancia).label('prom_importancia'),
+        func.avg(RespuestaAspecto.satisfaccion).label('prom_satisfaccion'),
+        func.count(RespuestaAspecto.id_respuesta).label('total_respuestas')
+    ).join(Encuesta, RespuestaAspecto.id_encuesta == Encuesta.id_encuesta
+    ).filter(Encuesta.estado == 'completada')
+
+    query = _apply_filtros(query, cliente_id, servicio_id, fecha_desde, fecha_hasta)
+
+    row = query.first()
+    prom_imp = round(float(row.prom_importancia), 2) if row.prom_importancia else 0
+    prom_sat = round(float(row.prom_satisfaccion), 2) if row.prom_satisfaccion else 0
+
+    encuestas_query = Encuesta.query.filter_by(estado='completada')
+    encuestas_query = _apply_filtros(encuestas_query, cliente_id, servicio_id, fecha_desde, fecha_hasta)
+    total_encuestas = encuestas_query.count()
+
+    return {
+        'prom_importancia': prom_imp,
+        'prom_satisfaccion': prom_sat,
+        'brecha_general': round(prom_imp - prom_sat, 2),
+        'total_encuestas': total_encuestas,
+    }
+
+
+def get_top_aspectos(
+    cliente_id: Optional[str] = None,
+    servicio_id: Optional[int] = None,
+    fecha_desde: Optional[str] = None,
+    fecha_hasta: Optional[str] = None,
+) -> Dict[str, List[Dict[str, Any]]]:
+    """Get all aspects with satisfaction > 3 (best) and < 3 (needs improvement)."""
+    query = db.session.query(
+        Aspecto.id_aspecto.label('aspecto_id'),
+        Aspecto.nombre.label('nombre'),
+        Categoria.nombre.label('categoria'),
+        func.avg(RespuestaAspecto.importancia).label('prom_importancia'),
+        func.avg(RespuestaAspecto.satisfaccion).label('prom_satisfaccion')
+    ).join(Aspecto, RespuestaAspecto.id_aspecto == Aspecto.id_aspecto
+    ).join(Categoria, Aspecto.id_categoria == Categoria.id_categoria
+    ).join(Encuesta, RespuestaAspecto.id_encuesta == Encuesta.id_encuesta
+    ).filter(Encuesta.estado == 'completada')
+
+    query = _apply_filtros(query, cliente_id, servicio_id, fecha_desde, fecha_hasta)
+
+    query = query.group_by(Aspecto.id_aspecto, Categoria.id_categoria)
+    rows = query.all()
+
+    aspectos = []
+    for r in rows:
+        prom_sat = round(float(r.prom_satisfaccion), 2) if r.prom_satisfaccion else 0
+        prom_imp = round(float(r.prom_importancia), 2) if r.prom_importancia else 0
+        aspectos.append({
+            'id': r.aspecto_id,
+            'nombre': r.nombre,
+            'categoria': r.categoria,
+            'prom_importancia': prom_imp,
+            'prom_satisfaccion': prom_sat,
+            'brecha': round(prom_imp - prom_sat, 2),
+        })
+
+    # Best: satisfaction > 3, sorted descending
+    mejores = sorted(
+        [a for a in aspectos if a['prom_satisfaccion'] > 3],
+        key=lambda x: x['prom_satisfaccion'],
+        reverse=True,
+    )
+    # Worst: satisfaction < 3, sorted ascending (worst first)
+    peores = sorted(
+        [a for a in aspectos if a['prom_satisfaccion'] < 3],
+        key=lambda x: x['prom_satisfaccion'],
+    )
+
+    return {
+        'mejores': mejores,
+        'peores': peores,
+    }
+
+
+def get_respuestas_cualitativas(
+    cliente_id: Optional[str] = None,
+    servicio_id: Optional[int] = None,
+    fecha_desde: Optional[str] = None,
+    fecha_hasta: Optional[str] = None,
+    limit: int = 20,
+) -> List[Dict[str, Any]]:
+    """Get latest open-text suggestions ('Sugerencias de mejora')."""
+    from app.models import Opcion
+
+    query = db.session.query(
+        Encuesta.fecha_aplicacion,
+        Cliente.nombre.label('cliente_nombre'),
+        Servicio.nombre.label('servicio_nombre'),
+        Pregunta.texto.label('pregunta_texto'),
+        Opcion.texto_opcion.label('respuesta_texto')
+    ).join(RespuestaCualitativa, Encuesta.id_encuesta == RespuestaCualitativa.id_encuesta
+    ).join(Cliente, Encuesta.cod_revop == Cliente.cod_revop
+    ).join(Servicio, Encuesta.id_servicio == Servicio.id_servicio
+    ).join(Pregunta, RespuestaCualitativa.id_pregunta == Pregunta.id_pregunta
+    ).join(Opcion, RespuestaCualitativa.id_opcion == Opcion.id_opcion
+    ).filter(Encuesta.estado == 'completada'
+    ).filter(Pregunta.texto.like('%Sugerencia%')
+    ).filter(func.length(Opcion.texto_opcion) > 0)
+
+    query = _apply_filtros(query, cliente_id, servicio_id, fecha_desde, fecha_hasta)
+
+    query = query.order_by(Encuesta.fecha_aplicacion.desc()).limit(limit)
+    rows = query.all()
+
+    return [{
+        'texto_respuesta': r.respuesta_texto,
+        'fecha_aplicacion': str(r.fecha_aplicacion),
+        'nombre_cliente': r.cliente_nombre,
+        'nombre_servicio': r.nombre_servicio,
+    } for r in rows]
+
+
+def get_estadisticas_cualitativas(
+    cliente_id: Optional[str] = None,
+    servicio_id: Optional[int] = None,
+    fecha_desde: Optional[str] = None,
+    fecha_hasta: Optional[str] = None,
+) -> List[Dict[str, Any]]:
+    """Get aggregated stats for closed qualitative questions (questions 1-5 with options)."""
+    from app.models import Opcion
+
+    query = db.session.query(
+        Pregunta.texto.label('pregunta_texto'),
+        Opcion.texto_opcion.label('opcion_texto'),
+        func.count(RespuestaCualitativa.id_respuesta).label('cantidad')
+    ).join(RespuestaCualitativa, Pregunta.id_pregunta == RespuestaCualitativa.id_pregunta
+    ).join(Opcion, RespuestaCualitativa.id_opcion == Opcion.id_opcion
+    ).join(Encuesta, RespuestaCualitativa.id_encuesta == Encuesta.id_encuesta
+    ).join(Cualitativa, Pregunta.id_pregunta == Cualitativa.id_pregunta
+    ).filter(Encuesta.estado == 'completada'
+    ).filter(func.length(Opcion.texto_opcion) > 0)  # Only questions with options
+
+    query = _apply_filtros(query, cliente_id, servicio_id, fecha_desde, fecha_hasta)
+
+    query = query.group_by(Pregunta.texto, Opcion.texto_opcion).order_by(Pregunta.id_pregunta, Opcion.id_opcion)
+    rows = query.all()
+
+    # Organize by question
+    preguntas: Dict[str, Dict[str, int]] = {}
+    for r in rows:
+        if r.pregunta_texto not in preguntas:
+            preguntas[r.pregunta_texto] = {}
+        preguntas[r.pregunta_texto][r.opcion_texto] = r.cantidad
+
+    # Calculate totals and percentages
+    result = []
+    for pregunta_texto, opciones in preguntas.items():
+        total = sum(opciones.values())
+        opciones_list = []
+        for opcion_texto, cantidad in opciones.items():
+            opciones_list.append({
+                'opcion': opcion_texto,
+                'cantidad': cantidad,
+                'porcentaje': round((cantidad / total) * 100, 1) if total > 0 else 0,
+            })
+        result.append({
+            'pregunta': pregunta_texto,
+            'total_respuestas': total,
+            'opciones': opciones_list,
+        })
+
+    return result
 
 
 def generar_pdf(datos: Dict[int, Any], filtros: str) -> io.BytesIO:

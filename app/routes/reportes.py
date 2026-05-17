@@ -2,8 +2,17 @@ from typing import Any, Dict
 
 from flask import Blueprint, render_template, request, jsonify, send_file, Response
 from flask_login import login_required
-from app.models import Cliente, Servicio, Encuesta
-from app.utils.reportes import get_datos_consolidados, get_datos_tendencias, generar_pdf, generar_excel
+from app.models import Cliente, Servicio, Encuesta, RespuestaCualitativa, Pregunta, Cualitativa
+from app.utils.reportes import (
+    get_datos_consolidados,
+    get_datos_tendencias,
+    get_globales,
+    get_top_aspectos,
+    get_respuestas_cualitativas,
+    get_estadisticas_cualitativas,
+    generar_pdf,
+    generar_excel,
+)
 
 reportes_bp = Blueprint('reportes', __name__, url_prefix='/reportes')
 
@@ -19,32 +28,19 @@ def index() -> str:
 @reportes_bp.route('/datos')
 @login_required
 def datos() -> Response:
-    data = get_datos_consolidados(
+    globales = get_globales(
         cliente_id=request.args.get('cliente_id', ''),
         servicio_id=request.args.get('servicio_id', type=int),
         fecha_desde=request.args.get('fecha_desde'),
         fecha_hasta=request.args.get('fecha_hasta'),
     )
-    # Calculate total surveys count for the KPI
-    query = Encuesta.query.filter_by(estado='completada')
-    if request.args.get('cliente_id'):
-        query = query.filter_by(cod_revop=request.args['cliente_id'])
-    if request.args.get('servicio_id'):
-        query = query.filter_by(servicio_id=request.args.get('servicio_id', type=int))
-    if request.args.get('fecha_desde'):
-        from datetime import datetime
-        query = query.filter(Encuesta.fecha_aplicacion >= datetime.strptime(request.args['fecha_desde'], '%Y-%m-%d').date())
-    if request.args.get('fecha_hasta'):
-        from datetime import datetime
-        query = query.filter(Encuesta.fecha_aplicacion <= datetime.strptime(request.args['fecha_hasta'], '%Y-%m-%d').date())
-    total_encuestas = query.count()
-    result = list(data.values())
-    # Attach total_encuestas to the first item (or create a wrapper if empty)
-    if result:
-        result[0]['total_encuestas'] = total_encuestas
-    else:
-        result = [{'total_encuestas': total_encuestas}]
-    return jsonify(result)
+    categorias = get_datos_consolidados(
+        cliente_id=request.args.get('cliente_id', ''),
+        servicio_id=request.args.get('servicio_id', type=int),
+        fecha_desde=request.args.get('fecha_desde'),
+        fecha_hasta=request.args.get('fecha_hasta'),
+    )
+    return jsonify({'globales': globales, 'categorias': list(categorias.values())})
 
 
 @reportes_bp.route('/tendencias/datos')
@@ -53,6 +49,42 @@ def tendencias_datos() -> Response:
     data = get_datos_tendencias(
         servicio_id=request.args.get('servicio_id', type=int),
         meses=request.args.get('meses', 12, type=int),
+    )
+    return jsonify(data)
+
+
+@reportes_bp.route('/top-aspectos')
+@login_required
+def top_aspectos() -> Response:
+    data = get_top_aspectos(
+        cliente_id=request.args.get('cliente_id', ''),
+        servicio_id=request.args.get('servicio_id', type=int),
+        fecha_desde=request.args.get('fecha_desde'),
+        fecha_hasta=request.args.get('fecha_hasta'),
+    )
+    return jsonify(data)
+
+
+@reportes_bp.route('/cualitativas')
+@login_required
+def cualitativas() -> Response:
+    data = get_respuestas_cualitativas(
+        cliente_id=request.args.get('cliente_id', ''),
+        servicio_id=request.args.get('servicio_id', type=int),
+        fecha_desde=request.args.get('fecha_desde'),
+        fecha_hasta=request.args.get('fecha_hasta'),
+    )
+    return jsonify(data)
+
+
+@reportes_bp.route('/estadisticas-cualitativas')
+@login_required
+def estadisticas_cualitativas() -> Response:
+    data = get_estadisticas_cualitativas(
+        cliente_id=request.args.get('cliente_id', ''),
+        servicio_id=request.args.get('servicio_id', type=int),
+        fecha_desde=request.args.get('fecha_desde'),
+        fecha_hasta=request.args.get('fecha_hasta'),
     )
     return jsonify(data)
 
