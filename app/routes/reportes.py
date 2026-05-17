@@ -2,7 +2,7 @@ from typing import Any, Dict
 
 from flask import Blueprint, render_template, request, jsonify, send_file, Response
 from flask_login import login_required
-from app.models import Cliente, Servicio
+from app.models import Cliente, Servicio, Encuesta
 from app.utils.reportes import get_datos_consolidados, get_datos_tendencias, generar_pdf, generar_excel
 
 reportes_bp = Blueprint('reportes', __name__, url_prefix='/reportes')
@@ -25,7 +25,26 @@ def datos() -> Response:
         fecha_desde=request.args.get('fecha_desde'),
         fecha_hasta=request.args.get('fecha_hasta'),
     )
-    return jsonify(list(data.values()))
+    # Calculate total surveys count for the KPI
+    query = Encuesta.query.filter_by(estado='completada')
+    if request.args.get('cliente_id'):
+        query = query.filter_by(cod_revop=request.args['cliente_id'])
+    if request.args.get('servicio_id'):
+        query = query.filter_by(servicio_id=request.args.get('servicio_id', type=int))
+    if request.args.get('fecha_desde'):
+        from datetime import datetime
+        query = query.filter(Encuesta.fecha_aplicacion >= datetime.strptime(request.args['fecha_desde'], '%Y-%m-%d').date())
+    if request.args.get('fecha_hasta'):
+        from datetime import datetime
+        query = query.filter(Encuesta.fecha_aplicacion <= datetime.strptime(request.args['fecha_hasta'], '%Y-%m-%d').date())
+    total_encuestas = query.count()
+    result = list(data.values())
+    # Attach total_encuestas to the first item (or create a wrapper if empty)
+    if result:
+        result[0]['total_encuestas'] = total_encuestas
+    else:
+        result = [{'total_encuestas': total_encuestas}]
+    return jsonify(result)
 
 
 @reportes_bp.route('/tendencias/datos')

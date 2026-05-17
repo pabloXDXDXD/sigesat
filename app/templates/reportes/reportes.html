@@ -1,98 +1,141 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="container-fluid px-0">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h3 mb-0">Reportes Estadisticos</h1>
-        <div class="d-flex gap-2">
-            <a id="btn-export-pdf" class="btn btn-danger" href="#">
-                Exportar PDF
+<div class="reportes-page">
+    <!-- Toolbar: filtros + export -->
+    <div class="reportes-toolbar">
+        <form id="filtros-form" class="filtros-row">
+            <div class="filtro-group">
+                <label class="filtro-label">Cliente</label>
+                <select name="cliente_id" class="filtro-select">
+                    <option value="">Todos</option>
+                    {% for c in clientes %}
+                    <option value="{{ c.cod_revop }}">{{ c.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filtro-group">
+                <label class="filtro-label">Servicio</label>
+                <select name="servicio_id" class="filtro-select">
+                    <option value="">Todos</option>
+                    {% for s in servicios %}
+                    <option value="{{ s.id }}">{{ s.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filtro-group">
+                <label class="filtro-label">Periodo</label>
+                <select name="meses" class="filtro-select filtro-periodo">
+                    <option value="3">3 meses</option>
+                    <option value="6">6 meses</option>
+                    <option value="12" selected>12 meses</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary btn-filtrar">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                Aplicar
+            </button>
+        </form>
+        <div class="export-actions">
+            <a id="btn-export-pdf" class="btn btn-ghost btn-export" href="#">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                PDF
             </a>
-            <a id="btn-export-excel" class="btn btn-success" href="#">
-                Exportar Excel
+            <a id="btn-export-excel" class="btn btn-ghost btn-export" href="#">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="12" y2="15"/></svg>
+                Excel
             </a>
         </div>
     </div>
 
-    <!-- Filter Form -->
-    <div class="card mb-4">
-        <div class="card-body py-3">
-            <form id="filtros-form" class="row g-2 align-items-center">
-                <div class="col-md-3">
-                    <select name="cliente_id" class="form-select">
-                        <option value="">Todos los Clientes</option>
-                        {% for c in clientes %}
-                        <option value="{{ c.cod_revop }}">{{ c.nombre }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <select name="servicio_id" class="form-select">
-                        <option value="">Todos los Servicios</option>
-                        {% for s in servicios %}
-                        <option value="{{ s.id }}">{{ s.nombre }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <input type="date" name="fecha_desde" class="form-control" placeholder="Fecha Desde">
-                </div>
-                <div class="col-md-2">
-                    <input type="date" name="fecha_hasta" class="form-control" placeholder="Fecha Hasta">
-                </div>
-                <div class="col-md-2">
-                    <button type="submit" class="btn btn-primary w-100">Generar</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Summary Cards -->
-    <div class="row g-3 mb-4">
-        <div class="col-md-4">
-            <div class="stat-card text-center">
-                <div class="stat-label">Promedio Importancia</div>
-                <div class="stat-value" id="prom-importancia">--</div>
+    <!-- KPIs -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg>
+            </div>
+            <div class="kpi-content">
+                <span class="kpi-label">Importancia</span>
+                <span class="kpi-value" id="prom-importancia">--</span>
             </div>
         </div>
-        <div class="col-md-4">
-            <div class="stat-card text-center">
-                <div class="stat-label">Promedio Satisfaccion</div>
-                <div class="stat-value" id="prom-satisfaccion" style="color: var(--success);">--</div>
+        <div class="kpi-card">
+            <div class="kpi-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <div class="kpi-content">
+                <span class="kpi-label">Satisfaccion</span>
+                <span class="kpi-value kpi-value-success" id="prom-satisfaccion">--</span>
             </div>
         </div>
-        <div class="col-md-4">
-            <div class="stat-card text-center">
-                <div class="stat-label">Brecha General</div>
-                <div class="stat-value" id="brecha-general" style="color: var(--warning);">--</div>
+        <div class="kpi-card">
+            <div class="kpi-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+            </div>
+            <div class="kpi-content">
+                <span class="kpi-label">Brecha</span>
+                <span class="kpi-value kpi-value-warning" id="brecha-general">--</span>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div class="kpi-content">
+                <span class="kpi-label">Encuestas</span>
+                <span class="kpi-value" id="total-encuestas">--</span>
             </div>
         </div>
     </div>
 
     <!-- Charts -->
-    <div class="row g-4">
-        <div class="col-lg-6">
-            <div class="card h-100">
-                <div class="card-header">Dimensiones</div>
-                <div class="card-body">
-                    <p class="text-muted small mb-3">Comparacion de importancia vs satisfaccion por dimension</p>
-                    <canvas id="chart-dimensiones" height="250"></canvas>
-                    <div id="empty-dimensiones" class="text-center text-muted py-5 d-none">
-                        No hay datos para los filtros seleccionados.
-                    </div>
-                </div>
+    <div class="charts-grid">
+        <div class="card chart-card">
+            <div class="chart-header">
+                <span class="chart-title">Dimensiones</span>
+                <span class="chart-subtitle">Importancia vs Satisfaccion</span>
+            </div>
+            <div class="chart-container">
+                <canvas id="chart-dimensiones"></canvas>
+            </div>
+            <div id="empty-dimensiones" class="chart-empty d-none">
+                No hay datos para los filtros seleccionados.
             </div>
         </div>
-        <div class="col-lg-6">
-            <div class="card h-100">
-                <div class="card-header">Tendencias</div>
-                <div class="card-body">
-                    <p class="text-muted small mb-3">Evolucion mensual de importancia y satisfaccion</p>
-                    <canvas id="chart-tendencias" height="250"></canvas>
-                    <div id="empty-tendencias" class="text-center text-muted py-5 d-none">
-                        No hay datos de tendencias para los filtros seleccionados.
-                    </div>
-                </div>
+        <div class="card chart-card">
+            <div class="chart-header">
+                <span class="chart-title">Tendencias</span>
+                <span class="chart-subtitle">Evolucion mensual</span>
             </div>
+            <div class="chart-container">
+                <canvas id="chart-tendencias"></canvas>
+            </div>
+            <div id="empty-tendencias" class="chart-empty d-none">
+                No hay datos de tendencias para los filtros seleccionados.
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Table -->
+    <div class="card table-card">
+        <div class="chart-header">
+            <span class="chart-title">Resumen por Dimension</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-reportes">
+                <thead>
+                    <tr>
+                        <th>Dimension</th>
+                        <th class="text-center">Importancia</th>
+                        <th class="text-center">Satisfaccion</th>
+                        <th class="text-center">Brecha</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-resumen">
+                    <tr class="empty-row">
+                        <td colspan="4" class="text-center text-muted">Aplica filtros para ver datos</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
     </div>
 </div>
@@ -102,26 +145,29 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    // --- Create Charts ---
+    var zinc500 = '#71717a';
+    var zinc400 = '#a1a1aa';
+    var zinc200 = '#e4e4e7';
+
     var ctx1 = document.getElementById('chart-dimensiones').getContext('2d');
     var chartDimensiones = new Chart(ctx1, {
         type: 'bar',
         data: {
             labels: [],
             datasets: [
-                { label: 'Importancia', data: [], backgroundColor: 'rgba(0, 59, 113, 0.7)', borderRadius: 6 },
-                { label: 'Satisfaccion', data: [], backgroundColor: 'rgba(0, 153, 255, 0.7)', borderRadius: 6 }
+                { label: 'Importancia', data: [], backgroundColor: '#09090b', borderRadius: 4 },
+                { label: 'Satisfaccion', data: [], backgroundColor: zinc400, borderRadius: 4 }
             ]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
             scales: {
-                y: { beginAtZero: true, max: 5, title: { display: true, text: 'Puntaje' }, grid: { color: 'rgba(0,0,0,0.05)' } },
-                x: { grid: { display: false } }
+                y: { beginAtZero: true, max: 5, grid: { color: zinc200 }, border: { display: false }, ticks: { font: { size: 11 } } },
+                x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 11 } } }
             },
             plugins: {
-                legend: { position: 'bottom' }
+                legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'rectRounded', padding: 16, font: { size: 12 } } }
             }
         }
     });
@@ -135,22 +181,24 @@ document.addEventListener('DOMContentLoaded', function () {
                 {
                     label: 'Importancia',
                     data: [],
-                    borderColor: '#003B71',
-                    backgroundColor: 'rgba(0, 59, 113, 0.1)',
+                    borderColor: '#09090b',
+                    backgroundColor: 'rgba(9, 9, 11, 0.08)',
                     fill: true,
                     tension: 0.3,
-                    pointRadius: 4,
-                    pointBackgroundColor: '#003B71'
+                    pointRadius: 3,
+                    pointBackgroundColor: '#09090b',
+                    borderWidth: 2
                 },
                 {
                     label: 'Satisfaccion',
                     data: [],
-                    borderColor: '#0099FF',
-                    backgroundColor: 'rgba(0, 153, 255, 0.1)',
+                    borderColor: zinc500,
+                    backgroundColor: 'rgba(113, 113, 122, 0.08)',
                     fill: true,
                     tension: 0.3,
-                    pointRadius: 4,
-                    pointBackgroundColor: '#0099FF'
+                    pointRadius: 3,
+                    pointBackgroundColor: zinc500,
+                    borderWidth: 2
                 }
             ]
         },
@@ -158,16 +206,15 @@ document.addEventListener('DOMContentLoaded', function () {
             responsive: true,
             maintainAspectRatio: false,
             scales: {
-                y: { beginAtZero: true, max: 5, title: { display: true, text: 'Puntaje' }, grid: { color: 'rgba(0,0,0,0.05)' } },
-                x: { grid: { display: false } }
+                y: { beginAtZero: true, max: 5, grid: { color: zinc200 }, border: { display: false }, ticks: { font: { size: 11 } } },
+                x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 11 } } }
             },
             plugins: {
-                legend: { position: 'bottom' }
+                legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', padding: 16, font: { size: 12 } } }
             }
         }
     });
 
-    // --- Helper: build query string from form ---
     function getFiltros() {
         var form = document.getElementById('filtros-form');
         var data = new FormData(form);
@@ -180,7 +227,6 @@ document.addEventListener('DOMContentLoaded', function () {
         return params;
     }
 
-    // --- Load consolidated data ---
     function cargarReportes() {
         var params = getFiltros();
         var filtrosObj = {};
@@ -189,30 +235,34 @@ document.addEventListener('DOMContentLoaded', function () {
         window.cargarReportes(filtrosObj).then(function (data) {
             var emptyMsg = document.getElementById('empty-dimensiones');
             var canvas = document.getElementById('chart-dimensiones');
+            var tbody = document.getElementById('tabla-resumen');
 
-            if (!data || data.length === 0) {
+            if (!data || data.length === 0 || (data.length === 1 && data[0].total_encuestas === 0)) {
                 canvas.classList.add('d-none');
                 emptyMsg.classList.remove('d-none');
                 document.getElementById('prom-importancia').textContent = '--';
                 document.getElementById('prom-satisfaccion').textContent = '--';
                 document.getElementById('brecha-general').textContent = '--';
+                document.getElementById('total-encuestas').textContent = '--';
+                tbody.innerHTML = '<tr class="empty-row"><td colspan="4" class="text-center text-muted">Sin datos</td></tr>';
                 return;
             }
 
             canvas.classList.remove('d-none');
             emptyMsg.classList.add('d-none');
 
-            var totalImp = 0, totalSat = 0;
+            var totalImp = 0, totalSat = 0, totalRespuestas = 0;
             for (var i = 0; i < data.length; i++) {
                 totalImp += data[i].prom_importancia;
                 totalSat += data[i].prom_satisfaccion;
             }
-            var avgImp = totalImp / data.length;
-            var avgSat = totalSat / data.length;
+            var avgImp = data.length > 0 ? totalImp / data.length : 0;
+            var avgSat = data.length > 0 ? totalSat / data.length : 0;
 
             document.getElementById('prom-importancia').textContent = avgImp.toFixed(2);
             document.getElementById('prom-satisfaccion').textContent = avgSat.toFixed(2);
             document.getElementById('brecha-general').textContent = (avgImp - avgSat).toFixed(2);
+            document.getElementById('total-encuestas').textContent = data[0].total_encuestas || 0;
 
             var labels = data.map(function (d) { return d.nombre; });
             var impData = data.map(function (d) { return d.prom_importancia; });
@@ -222,17 +272,23 @@ document.addEventListener('DOMContentLoaded', function () {
             chartDimensiones.data.datasets[0].data = impData;
             chartDimensiones.data.datasets[1].data = satData;
             chartDimensiones.update();
+
+            // Update summary table
+            var rows = '';
+            for (var j = 0; j < data.length; j++) {
+                var d = data[j];
+                var brecha = (d.prom_importancia - d.prom_satisfaccion).toFixed(2);
+                var brechaClass = parseFloat(brecha) > 0.5 ? 'brecha-high' : '';
+                rows += '<tr><td>' + d.nombre + '</td><td class="text-center">' + d.prom_importancia.toFixed(2) + '</td><td class="text-center">' + d.prom_satisfaccion.toFixed(2) + '</td><td class="text-center ' + brechaClass + '">' + brecha + '</td></tr>';
+            }
+            tbody.innerHTML = rows;
         }).catch(function (err) {
             console.error('Error loading report data:', err);
         });
     }
 
-    // --- Load trend data ---
     function cargarTendencias() {
         var params = getFiltros();
-        if (!params.has('meses')) {
-            params.set('meses', '12');
-        }
         var filtrosObj = {};
         params.forEach(function (val, key) { filtrosObj[key] = val; });
 
@@ -262,14 +318,12 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // --- Update export button URLs ---
     function actualizarExportURLs() {
         var params = getFiltros().toString();
         document.getElementById('btn-export-pdf').href = '/reportes/exportar/pdf?' + params;
         document.getElementById('btn-export-excel').href = '/reportes/exportar/excel?' + params;
     }
 
-    // --- Wire form submit ---
     document.getElementById('filtros-form').addEventListener('submit', function (e) {
         e.preventDefault();
         cargarReportes();
@@ -277,11 +331,6 @@ document.addEventListener('DOMContentLoaded', function () {
         actualizarExportURLs();
     });
 
-    document.querySelectorAll('#filtros-form select, #filtros-form input').forEach(function (el) {
-        el.addEventListener('change', actualizarExportURLs);
-    });
-
-    // --- Initial load ---
     cargarReportes();
     cargarTendencias();
     actualizarExportURLs();
