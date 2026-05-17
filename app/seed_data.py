@@ -115,10 +115,11 @@ def seed():
         db.session.flush()
 
         # --- Create categories and aspects for quantitative questions ---
+        # 12 aspectos oficiales SIGESAT (3 dimensiones x 4 aspectos)
         categorias_data = [
-            ('Calidad del Servicio', ['Amabilidad del personal', 'Tiempo de espera', 'Resolucion del problema', 'Claridad en la informacion']),
-            ('Infraestructura', ['Comodidad de las instalaciones', 'Limpieza', 'Senalizacion', 'Accesibilidad']),
-            ('Valor Percibido', ['Relacion costo-beneficio', 'Cumplimiento de plazos', 'Calidad del entregable']),
+            ('Relacion con el Cliente', ['Profesionalidad', 'Atencion personalizada', 'Viabilidad de solicitud', 'Prontitud']),
+            ('Cumplimiento del Contrato', ['Tiempo de respuesta', 'Cumplimiento de exigencias', 'Cumplimiento de cronograma', 'Posibilidad de nueva solicitud']),
+            ('Calidad Tecnica del Servicio', ['Fiabilidad de informacion', 'Experiencia en equipo', 'Calidad y responsabilidad', 'Aplicacion de normas y procedimientos']),
         ]
 
         # Create one Cuantitativa question per completed survey

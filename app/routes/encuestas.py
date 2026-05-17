@@ -17,7 +17,7 @@ encuestas_bp = Blueprint('encuestas', __name__, url_prefix='/encuestas')
 
 def _seed_questions(encuesta_id: int) -> None:
     """Create default questions for a new encuesta."""
-    # Cuantitativa: 3 categorias, 9 aspectos
+    # Cuantitativa: 3 categorias, 12 aspectos (encuesta oficial SIGESAT)
     cuant = Cuantitativa(
         texto='Evaluacion cuantitativa del servicio',
         id_encuesta=encuesta_id,
@@ -27,13 +27,13 @@ def _seed_questions(encuesta_id: int) -> None:
 
     categorias_data = {
         'Relacion con el Cliente': [
-            'Atencion al cliente', 'Tiempo de respuesta', 'Amabilidad del personal',
+            'Profesionalidad', 'Atencion personalizada', 'Viabilidad de solicitud', 'Prontitud',
         ],
         'Cumplimiento del Contrato': [
-            'Cumplimiento de plazos', 'Calidad de entregables', 'Comunicacion de avances',
+            'Tiempo de respuesta', 'Cumplimiento de exigencias', 'Cumplimiento de cronograma', 'Posibilidad de nueva solicitud',
         ],
         'Calidad Tecnica del Servicio': [
-            'Funcionalidad del sistema', 'Rendimiento', 'Seguridad',
+            'Fiabilidad de informacion', 'Experiencia en equipo', 'Calidad y responsabilidad', 'Aplicacion de normas y procedimientos',
         ],
     }
 
