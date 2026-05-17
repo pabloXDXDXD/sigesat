@@ -65,39 +65,43 @@
         </div>
         <div class="col-md-3 col-sm-6">
             <div class="stat-card text-center">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
                 <div class="stat-value" id="brecha-general">--</div>
-                <div class="stat-label">Brecha general</div>
+                <div class="stat-label">Brecha promedio</div>
             </div>
         </div>
         <div class="col-md-3 col-sm-6">
             <div class="stat-card text-center">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                 <div class="stat-value" id="total-encuestas">--</div>
-                <div class="stat-label">Total encuestas</div>
+                <div class="stat-label">Encuestas del periodo</div>
             </div>
         </div>
     </div>
 
-    <!-- Mejor / Peor Desempeno -->
-    <div class="row g-4 mb-4">
-        <div class="col-md-6">
-            <div class="card">
-                <div class="card-header">Mejor Desempeno</div>
-                <div class="card-body p-0">
-                    <div id="mejores-list" class="scrollable-list"></div>
-                </div>
-            </div>
-            <div id="empty-mejores" class="chart-empty d-none">Sin datos</div>
+    <!-- Tabla de Aspectos -->
+    <div class="card mb-4">
+        <div class="chart-header">
+            <span class="chart-title">Aspectos Cuantitativos</span>
+            <span class="chart-subtitle">Promedios por aspecto</span>
         </div>
-        <div class="col-md-6">
-            <div class="card">
-                <div class="card-header">Areas de Mejora</div>
-                <div class="card-body p-0">
-                    <div id="peores-list" class="scrollable-list"></div>
-                </div>
-            </div>
-            <div id="empty-peores" class="chart-empty d-none">Sin datos</div>
+        <div class="table-responsive">
+            <table class="table aspectos-table">
+                <thead>
+                    <tr>
+                        <th>Aspecto</th>
+                        <th>Categoria</th>
+                        <th class="text-center">Importancia</th>
+                        <th class="text-center">Satisfaccion</th>
+                        <th class="text-center">Brecha</th>
+                    </tr>
+                </thead>
+                <tbody id="aspectos-tbody">
+                    <tr class="empty-row">
+                        <td colspan="5" class="text-center text-muted">Aplica filtros para ver datos</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
     </div>
 
@@ -113,6 +117,16 @@
         <div id="empty-tendencias" class="chart-empty d-none">Sin datos</div>
     </div>
 
+    <!-- Estadisticas Cualitativas -->
+    <div class="card mb-4">
+        <div class="chart-header">
+            <span class="chart-title">Estadisticas Cualitativas</span>
+            <span class="chart-subtitle">Top 2 respuestas por pregunta</span>
+        </div>
+        <div id="cualitativas-stats-container" class="cualitativas-stats-container"></div>
+        <div id="empty-cualitativas-stats" class="chart-empty d-none">No hay respuestas cualitativas</div>
+    </div>
+
     <!-- Sugerencias Recientes -->
     <div class="card cualitativas-card mb-4">
         <div class="chart-header">
@@ -121,16 +135,6 @@
         </div>
         <div id="cualitativas-feed" class="cualitativas-feed"></div>
         <div id="empty-cualitativas" class="chart-empty d-none">No hay sugerencias registradas</div>
-    </div>
-
-    <!-- Estadisticas Cualitativas -->
-    <div class="card mb-4">
-        <div class="chart-header">
-            <span class="chart-title">Estadisticas Cualitativas</span>
-            <span class="chart-subtitle">Respuestas agrupadas por pregunta (preguntas 1-5)</span>
-        </div>
-        <div id="cualitativas-stats-container" class="chart-container"></div>
-        <div id="empty-cualitativas-stats" class="chart-empty d-none">No hay respuestas cualitativas para los filtros seleccionados</div>
     </div>
 </div>
 {% endblock %}
@@ -143,11 +147,9 @@ document.addEventListener('DOMContentLoaded', function () {
     var zinc500 = '#71717a';
     var zinc400 = '#a1a1aa';
     var zinc200 = '#e4e4e7';
-    var zinc100 = '#f4f4f5';
     var green600 = '#16a34a';
-    var green100 = '#dcfce7';
     var red600 = '#dc2626';
-    var red100 = '#fee2e2';
+    var orange500 = '#f59e0b';
 
     var ctxTend = document.getElementById('chart-tendencias').getContext('2d');
     var chartTendencias = new Chart(ctxTend, {
@@ -201,23 +203,29 @@ document.addEventListener('DOMContentLoaded', function () {
                 params.set(pair[0], pair[1]);
             }
         }
+        // Convert meses to fecha_desde/fecha_hasta for /datos endpoint
+        var meses = params.get('meses');
+        if (meses) {
+            var hoy = new Date();
+            var desde = new Date();
+            desde.setMonth(desde.getMonth() - parseInt(meses));
+            params.set('fecha_desde', desde.toISOString().split('T')[0]);
+            params.set('fecha_hasta', hoy.toISOString().split('T')[0]);
+            params.delete('meses');
+        }
         return params;
     }
 
-    function renderAspectItem(a, type) {
-        var color = type === 'mejor' ? green600 : red600;
-        var bg = type === 'mejor' ? green100 : red100;
-        var pct = (a.prom_satisfaccion / 5) * 100;
-        return '<div class="aspect-item">' +
-            '<div class="aspect-info">' +
-            '<span class="aspect-name">' + a.nombre + '</span>' +
-            '<span class="aspect-cat">' + a.categoria + '</span>' +
-            '</div>' +
-            '<div class="aspect-bar-wrap">' +
-            '<div class="aspect-bar-bg"><div class="aspect-bar-fill" style="width:' + pct + '%;background:' + color + '"></div></div>' +
-            '<span class="aspect-val" style="color:' + color + '">' + a.prom_satisfaccion.toFixed(2) + '</span>' +
-            '</div>' +
-            '</div>';
+    function getFiltrosParaTendencias() {
+        var form = document.getElementById('filtros-form');
+        var data = new FormData(form);
+        var params = new URLSearchParams();
+        for (var pair of data.entries()) {
+            if (pair[1]) {
+                params.set(pair[0], pair[1]);
+            }
+        }
+        return params;
     }
 
     function cargarKPIs(filtros) {
@@ -233,42 +241,56 @@ document.addEventListener('DOMContentLoaded', function () {
                     document.getElementById('total-encuestas').textContent = '--';
                     return;
                 }
-                document.getElementById('prom-importancia').textContent = g.prom_importancia.toFixed(2);
+                var impEl = document.getElementById('prom-importancia');
+                impEl.textContent = g.prom_importancia.toFixed(2);
+                impEl.style.color = '';
+
                 var satEl = document.getElementById('prom-satisfaccion');
                 satEl.textContent = g.prom_satisfaccion.toFixed(2);
-                satEl.className = 'stat-value ' + (g.prom_satisfaccion >= g.prom_importancia ? 'kpi-value-success' : 'kpi-value-danger');
+                satEl.style.color = g.prom_satisfaccion >= g.prom_importancia ? green600 : red600;
+
                 var brechaEl = document.getElementById('brecha-general');
                 brechaEl.textContent = g.brecha_general.toFixed(2);
-                brechaEl.className = 'stat-value ' + (g.brecha_general > 0.5 ? 'kpi-value-warning' : '');
+                if (g.brecha_general > 0.5) {
+                    brechaEl.style.color = red600;
+                } else if (g.brecha_general <= 0) {
+                    brechaEl.style.color = green600;
+                } else {
+                    brechaEl.style.color = '';
+                }
+
                 document.getElementById('total-encuestas').textContent = g.total_encuestas;
             })
             .catch(function (err) { console.error('Error loading KPIs:', err); });
     }
 
-    function cargarMejoresPeores(filtros) {
+    function cargarAspectosTabla(filtros) {
         var qs = new URLSearchParams(filtros).toString();
-        fetch('/reportes/top-aspectos?' + qs)
+        fetch('/reportes/aspectos-tabla?' + qs)
             .then(function (r) { return r.json(); })
             .then(function (data) {
-                var mejoresList = document.getElementById('mejores-list');
-                var peoresList = document.getElementById('peores-list');
-                var emptyMejores = document.getElementById('empty-mejores');
-                var emptyPeores = document.getElementById('empty-peores');
-
-                if ((!data.mejores || data.mejores.length === 0) && (!data.peores || data.peores.length === 0)) {
-                    mejoresList.innerHTML = '';
-                    peoresList.innerHTML = '';
-                    emptyMejores.classList.remove('d-none');
-                    emptyPeores.classList.remove('d-none');
+                var tbody = document.getElementById('aspectos-tbody');
+                if (!data || data.length === 0) {
+                    tbody.innerHTML = '<tr class="empty-row"><td colspan="5" class="text-center text-muted">Sin datos</td></tr>';
                     return;
                 }
-
-                emptyMejores.classList.add('d-none');
-                emptyPeores.classList.add('d-none');
-                mejoresList.innerHTML = (data.mejores || []).map(function (a) { return renderAspectItem(a, 'mejor'); }).join('');
-                peoresList.innerHTML = (data.peores || []).map(function (a) { return renderAspectItem(a, 'peor'); }).join('');
+                var html = '';
+                for (var i = 0; i < data.length; i++) {
+                    var a = data[i];
+                    var brechaClass = '';
+                    if (a.brecha > 0.5) brechaClass = 'brecha-high';
+                    else if (a.brecha <= 0) brechaClass = 'brecha-ok';
+                    html += '<tr>' +
+                        '<td>' + a.nombre + '</td>' +
+                        '<td class="text-muted">' + a.categoria + '</td>' +
+                        '<td class="text-center">' + a.prom_importancia.toFixed(2) + '</td>' +
+                        '<td class="text-center">' + a.prom_satisfaccion.toFixed(2) + '</td>' +
+                        '<td class="text-center ' + brechaClass + '">' + a.brecha.toFixed(2) + '</td>' +
+                        '</tr>';
+                }
+                tbody.innerHTML = html;
             })
-            .catch(function (err) { console.error('Error loading top aspectos:', err); });
+            .catch(function (err) { console.error('Error loading aspectos:', err); });
     }
 
     function cargarTendencias(filtros) {
@@ -278,26 +300,54 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(function (data) {
                 var emptyMsg = document.getElementById('empty-tendencias');
                 var canvas = document.getElementById('chart-tendencias');
-
                 if (!data || data.length === 0) {
                     canvas.classList.add('d-none');
                     emptyMsg.classList.remove('d-none');
                     return;
                 }
-
                 canvas.classList.remove('d-none');
                 emptyMsg.classList.add('d-none');
-
                 var labels = data.map(function (d) { return d.periodo; });
                 var satData = data.map(function (d) { return d.prom_satisfaccion; });
                 var impData = data.map(function (d) { return d.prom_importancia; });
-
                 chartTendencias.data.labels = labels;
                 chartTendencias.data.datasets[0].data = satData;
                 chartTendencias.data.datasets[1].data = impData;
                 chartTendencias.update();
             })
             .catch(function (err) { console.error('Error loading trend data:', err); });
+    }
+
+    function cargarEstadisticasCualitativas(filtros) {
+        var qs = new URLSearchParams(filtros).toString();
+        fetch('/reportes/estadisticas-cualitativas?' + qs)
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                var container = document.getElementById('cualitativas-stats-container');
+                var emptyEl = document.getElementById('empty-cualitativas-stats');
+                if (!data || data.length === 0) {
+                    container.innerHTML = '';
+                    emptyEl.classList.remove('d-none');
+                    return;
+                }
+                emptyEl.classList.add('d-none');
+                var html = '';
+                data.forEach(function (grupo) {
+                    html += '<div class="cualitativas-stats-group">';
+                    html += '<div class="cualitativas-stats-question">' + grupo.pregunta + ' <span class="cualitativas-stats-total">(' + grupo.total_respuestas + ')</span></div>';
+                    grupo.opciones.forEach(function (opt) {
+                        html += '<div class="cualitativas-stats-row">';
+                        html += '<span class="cualitativas-stats-option">' + opt.opcion + '</span>';
+                        html += '<span class="cualitativas-stats-count">' + opt.cantidad + '</span>';
+                        html += '<span class="cualitativas-stats-pct">' + opt.porcentaje.toFixed(1) + '%</span>';
+                        html += '<div class="pct-bar-bg"><div class="pct-bar-fill" style="width:' + opt.porcentaje + '%"></div></div>';
+                        html += '</div>';
+                    });
+                    html += '</div>';
+                });
+                container.innerHTML = html;
+            })
+            .catch(function (err) { console.error('Error loading estadisticas cualitativas:', err); });
     }
 
     function cargarSugerencias(filtros) {
@@ -307,13 +357,11 @@ document.addEventListener('DOMContentLoaded', function () {
             .then(function (data) {
                 var feed = document.getElementById('cualitativas-feed');
                 var emptyEl = document.getElementById('empty-cualitativas');
-
                 if (!data || data.length === 0) {
                     feed.innerHTML = '';
                     emptyEl.classList.remove('d-none');
                     return;
                 }
-
                 emptyEl.classList.add('d-none');
                 feed.innerHTML = data.map(function (r) {
                     return '<div class="cualitativa-item">' +
@@ -331,41 +379,6 @@ document.addEventListener('DOMContentLoaded', function () {
             .catch(function (err) { console.error('Error loading cualitativas:', err); });
     }
 
-    function cargarEstadisticasCualitativas(filtros) {
-        var qs = new URLSearchParams(filtros).toString();
-        fetch('/reportes/estadisticas-cualitativas?' + qs)
-            .then(function (r) { return r.json(); })
-            .then(function (data) {
-                var container = document.getElementById('cualitativas-stats-container');
-                var emptyEl = document.getElementById('empty-cualitativas-stats');
-
-                if (!data || data.length === 0) {
-                    container.innerHTML = '';
-                    emptyEl.classList.remove('d-none');
-                    return;
-                }
-
-                emptyEl.classList.add('d-none');
-                var html = '<div class="cualitativas-stats-table">';
-                data.forEach(function (grupo) {
-                    html += '<div class="cualitativas-stats-group">';
-                    html += '<div class="cualitativas-stats-question">' + grupo.pregunta + '</div>';
-                    grupo.opciones.forEach(function (opt) {
-                        html += '<div class="cualitativas-stats-row">';
-                        html += '<span class="cualitativas-stats-option">' + opt.opcion + '</span>';
-                        html += '<span class="cualitativas-stats-count">' + opt.cantidad + '</span>';
-                        html += '<span class="cualitativas-stats-pct">' + opt.porcentaje.toFixed(1) + '%</span>';
-                        html += '<div class="pct-bar-bg"><div class="pct-bar-fill" style="width:' + opt.porcentaje + '%"></div></div>';
-                        html += '</div>';
-                    });
-                    html += '</div>';
-                });
-                html += '</div>';
-                container.innerHTML = html;
-            })
-            .catch(function (err) { console.error('Error loading estadisticas cualitativas:', err); });
-    }
-
     function actualizarExportURLs() {
         var params = getFiltros().toString();
         document.getElementById('btn-export-pdf').href = '/reportes/exportar/pdf?' + params;
@@ -377,10 +390,10 @@ document.addEventListener('DOMContentLoaded', function () {
         var filtros = {};
         params.forEach(function (val, key) { filtros[key] = val; });
         cargarKPIs(filtros);
-        cargarMejoresPeores(filtros);
-        cargarTendencias(filtros);
-        cargarSugerencias(filtros);
+        cargarAspectosTabla(filtros);
+        cargarTendencias(getFiltrosParaTendencias());
         cargarEstadisticasCualitativas(filtros);
+        cargarSugerencias(filtros);
         actualizarExportURLs();
     }
 

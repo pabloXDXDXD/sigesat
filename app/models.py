@@ -148,7 +148,8 @@ class RespuestaCualitativa(db.Model):
     id_respuesta = db.Column(db.Integer, primary_key=True, autoincrement=True)
     id_encuesta = db.Column(db.Integer, db.ForeignKey('encuestas.id_encuesta'), nullable=False)
     id_pregunta = db.Column(db.Integer, db.ForeignKey('cualitativa.id_pregunta'), nullable=False)
-    id_opcion = db.Column(db.Integer, db.ForeignKey('opcion.id_opcion'), nullable=False)
+    id_opcion = db.Column(db.Integer, db.ForeignKey('opcion.id_opcion'), nullable=True)
+    texto_libre = db.Column(db.Text, nullable=True)
 
     __table_args__ = (
         db.UniqueConstraint('id_encuesta', 'id_pregunta'),

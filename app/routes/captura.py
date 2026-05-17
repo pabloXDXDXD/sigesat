@@ -51,18 +51,35 @@ def capturar(id: int) -> Response | str:
 
         # Save qualitative responses (RespuestaCualitativa)
         for cual in cualitativas:
-            selected = request.form.get(f'pregunta_{cual.id_pregunta}')
-            if selected:
-                existing = RespuestaCualitativa.query.filter_by(
-                    id_encuesta=id, id_pregunta=cual.id_pregunta
-                ).first()
-                if existing:
-                    existing.id_opcion = int(selected)
-                else:
-                    db.session.add(RespuestaCualitativa(
-                        id_encuesta=id, id_pregunta=cual.id_pregunta,
-                        id_opcion=int(selected)
-                    ))
+            opciones = cual.opciones.all()
+            value = request.form.get(f'pregunta_{cual.id_pregunta}', '').strip()
+
+            existing = RespuestaCualitativa.query.filter_by(
+                id_encuesta=id, id_pregunta=cual.id_pregunta
+            ).first()
+
+            if opciones:
+                # Closed question with options
+                if value:
+                    if existing:
+                        existing.id_opcion = int(value)
+                        existing.texto_libre = None
+                    else:
+                        db.session.add(RespuestaCualitativa(
+                            id_encuesta=id, id_pregunta=cual.id_pregunta,
+                            id_opcion=int(value), texto_libre=None
+                        ))
+            else:
+                # Open-text question
+                if value:
+                    if existing:
+                        existing.texto_libre = value
+                        existing.id_opcion = None
+                    else:
+                        db.session.add(RespuestaCualitativa(
+                            id_encuesta=id, id_pregunta=cual.id_pregunta,
+                            texto_libre=value, id_opcion=None
+                        ))
 
         if not errores:
             encuesta.estado = 'completada'

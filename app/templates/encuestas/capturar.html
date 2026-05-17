@@ -89,7 +89,7 @@
                     {% else %}
                     <div class="sugerencia-field">
                         <label class="form-label">{{ cual.texto }}</label>
-                        <textarea name="pregunta_{{ cual.id_pregunta }}" class="form-control sugerencia-textarea" rows="5" placeholder="Escriba su respuesta...">{{ resp.texto_respuesta if resp and resp.texto_respuesta else '' }}</textarea>
+                        <textarea name="pregunta_{{ cual.id_pregunta }}" class="form-control sugerencia-textarea" rows="5" placeholder="Escriba su respuesta...">{{ resp.texto_libre if resp and resp.texto_libre else '' }}</textarea>
                     </div>
                     {% endif %}
                     {% endfor %}

@@ -8,6 +8,7 @@ from app.utils.reportes import (
     get_datos_tendencias,
     get_globales,
     get_top_aspectos,
+    get_aspectos_tabla,
     get_respuestas_cualitativas,
     get_estadisticas_cualitativas,
     generar_pdf,
@@ -57,6 +58,18 @@ def tendencias_datos() -> Response:
 @login_required
 def top_aspectos() -> Response:
     data = get_top_aspectos(
+        cliente_id=request.args.get('cliente_id', ''),
+        servicio_id=request.args.get('servicio_id', type=int),
+        fecha_desde=request.args.get('fecha_desde'),
+        fecha_hasta=request.args.get('fecha_hasta'),
+    )
+    return jsonify(data)
+
+
+@reportes_bp.route('/aspectos-tabla')
+@login_required
+def aspectos_tabla() -> Response:
+    data = get_aspectos_tabla(
         cliente_id=request.args.get('cliente_id', ''),
         servicio_id=request.args.get('servicio_id', type=int),
         fecha_desde=request.args.get('fecha_desde'),

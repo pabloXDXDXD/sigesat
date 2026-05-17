@@ -147,6 +147,45 @@ def get_globales(
     }
 
 
+def get_aspectos_tabla(
+    cliente_id: Optional[str] = None,
+    servicio_id: Optional[int] = None,
+    fecha_desde: Optional[str] = None,
+    fecha_hasta: Optional[str] = None,
+) -> List[Dict[str, Any]]:
+    """Get a flat list of all aspects with metrics, sorted by nombre."""
+    query = db.session.query(
+        Aspecto.id_aspecto.label('aspecto_id'),
+        Aspecto.nombre.label('nombre'),
+        Categoria.nombre.label('categoria'),
+        func.avg(RespuestaAspecto.importancia).label('prom_importancia'),
+        func.avg(RespuestaAspecto.satisfaccion).label('prom_satisfaccion')
+    ).join(Aspecto, RespuestaAspecto.id_aspecto == Aspecto.id_aspecto
+    ).join(Categoria, Aspecto.id_categoria == Categoria.id_categoria
+    ).join(Encuesta, RespuestaAspecto.id_encuesta == Encuesta.id_encuesta
+    ).filter(Encuesta.estado == 'completada')
+
+    query = _apply_filtros(query, cliente_id, servicio_id, fecha_desde, fecha_hasta)
+
+    query = query.group_by(Aspecto.id_aspecto, Categoria.id_categoria)
+    rows = query.all()
+
+    aspectos = []
+    for r in rows:
+        prom_sat = round(float(r.prom_satisfaccion), 2) if r.prom_satisfaccion else 0
+        prom_imp = round(float(r.prom_importancia), 2) if r.prom_importancia else 0
+        aspectos.append({
+            'id': r.aspecto_id,
+            'nombre': r.nombre,
+            'categoria': r.categoria,
+            'prom_importancia': prom_imp,
+            'prom_satisfaccion': prom_sat,
+            'brecha': round(prom_imp - prom_sat, 2),
+        })
+
+    return sorted(aspectos, key=lambda x: x['nombre'])
+
+
 def get_top_aspectos(
     cliente_id: Optional[str] = None,
     servicio_id: Optional[int] = None,
@@ -216,15 +255,21 @@ def get_respuestas_cualitativas(
         Cliente.nombre.label('cliente_nombre'),
         Servicio.nombre.label('servicio_nombre'),
         Pregunta.texto.label('pregunta_texto'),
-        Opcion.texto_opcion.label('respuesta_texto')
+        Opcion.texto_opcion.label('opcion_texto'),
+        RespuestaCualitativa.texto_libre.label('texto_libre')
     ).join(RespuestaCualitativa, Encuesta.id_encuesta == RespuestaCualitativa.id_encuesta
     ).join(Cliente, Encuesta.cod_revop == Cliente.cod_revop
     ).join(Servicio, Encuesta.id_servicio == Servicio.id_servicio
     ).join(Pregunta, RespuestaCualitativa.id_pregunta == Pregunta.id_pregunta
-    ).join(Opcion, RespuestaCualitativa.id_opcion == Opcion.id_opcion
+    ).outerjoin(Opcion, RespuestaCualitativa.id_opcion == Opcion.id_opcion
     ).filter(Encuesta.estado == 'completada'
     ).filter(Pregunta.texto.like('%Sugerencia%')
-    ).filter(func.length(Opcion.texto_opcion) > 0)
+    ).filter(
+        db.or_(
+            Opcion.texto_opcion.isnot(None),
+            RespuestaCualitativa.texto_libre.isnot(None)
+        )
+    )
 
     query = _apply_filtros(query, cliente_id, servicio_id, fecha_desde, fecha_hasta)
 
@@ -232,7 +277,7 @@ def get_respuestas_cualitativas(
     rows = query.all()
 
     return [{
-        'texto_respuesta': r.respuesta_texto,
+        'texto_respuesta': r.texto_libre if r.texto_libre else (r.opcion_texto or ''),
         'fecha_aplicacion': str(r.fecha_aplicacion),
         'nombre_cliente': r.cliente_nombre,
         'nombre_servicio': r.nombre_servicio,
@@ -271,12 +316,14 @@ def get_estadisticas_cualitativas(
             preguntas[r.pregunta_texto] = {}
         preguntas[r.pregunta_texto][r.opcion_texto] = r.cantidad
 
-    # Calculate totals and percentages
+    # Calculate totals and percentages, keep only top 2 per question
     result = []
     for pregunta_texto, opciones in preguntas.items():
         total = sum(opciones.values())
+        # Sort by count descending, take top 2
+        sorted_opciones = sorted(opciones.items(), key=lambda x: x[1], reverse=True)[:2]
         opciones_list = []
-        for opcion_texto, cantidad in opciones.items():
+        for opcion_texto, cantidad in sorted_opciones:
             opciones_list.append({
                 'opcion': opcion_texto,
                 'cantidad': cantidad,
