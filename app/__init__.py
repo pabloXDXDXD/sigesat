@@ -1,5 +1,6 @@
 import os
 import logging
+import re
 from logging.handlers import RotatingFileHandler
 
 from flask import Flask, redirect, url_for, render_template, request
@@ -47,6 +48,11 @@ def create_app(config: str = 'development') -> Flask:
     csrf.init_app(app)
     migrate.init_app(app, db, render_as_batch=True)
     limiter.init_app(app)
+
+    # Register custom Jinja2 tests
+    @app.template_test('match')
+    def match_test(value, pattern):
+        return re.search(pattern, value) is not None
 
     # Register blueprints
     from app.routes.auth import auth_bp

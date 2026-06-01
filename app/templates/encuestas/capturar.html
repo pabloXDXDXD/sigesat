@@ -5,101 +5,127 @@
         <div class="card-body form-card-body">
             <h2 class="form-card-title">Capturar Encuesta</h2>
 
-            <div class="encuesta-info mb-4">
-                <div class="encuesta-info-row">
-                    <span class="encuesta-info-label">Cliente</span>
-                    <span class="encuesta-info-value">{{ encuesta.cliente.nombre }}</span>
-                </div>
-                <div class="encuesta-info-row">
-                    <span class="encuesta-info-label">Servicio</span>
-                    <span class="encuesta-info-value">{{ encuesta.servicio.nombre }}</span>
-                </div>
-                <div class="encuesta-info-row">
-                    <span class="encuesta-info-label">Fecha</span>
-                    <span class="encuesta-info-value">{{ encuesta.fecha_aplicacion.strftime('%d/%m/%Y') }}</span>
-                </div>
-            </div>
-
             <!-- Step indicator -->
             <div class="step-indicator mb-4">
                 <div class="step done">
-                    <span class="step-number">&#10003;</span>
+                    <span class="step-number">1</span>
                     <span class="step-label">Crear</span>
                 </div>
                 <div class="step-line"></div>
-                <div class="step active">
+                <div class="step active" data-step="2">
                     <span class="step-number">2</span>
-                    <span class="step-label">Capturar</span>
+                    <span class="step-label">Cuantitativo</span>
+                </div>
+                <div class="step-line"></div>
+                <div class="step" data-step="3">
+                    <span class="step-number">3</span>
+                    <span class="step-label">Cualitativo</span>
+                </div>
+                <div class="step-line"></div>
+                <div class="step" data-step="4">
+                    <span class="step-number">4</span>
+                    <span class="step-label">Sugerencia</span>
                 </div>
             </div>
 
-            {% if not cuantitativas and not cualitativas %}
+            {% if not cuantitativas and not cualitativas_opciones and not cualitativas_texto %}
             <div class="alert alert-warning">
                 No hay preguntas configuradas para esta encuesta.
             </div>
             {% else %}
-            <form method="POST">
+            <form method="POST" id="captura-form">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-                {% for cuant in cuantitativas %}
-                {% for cat in cuant.categorias %}
-                {% set aspectos = cat.aspectos | selectattr('activo') | list %}
-                {% if aspectos %}
-                <div class="cat-section">
-                    <div class="cat-title">{{ cat.nombre }}</div>
-                    {% for aspecto in aspectos %}
-                    {% set r = respuestas.get(aspecto.id_aspecto) %}
-                    <div class="aspect-slider-row">
-                        <div class="aspect-slider-name">{{ aspecto.nombre }}</div>
-                        <div class="aspect-slider-controls">
-                            <div class="slider-field">
-                                <span class="slider-label">Importancia</span>
-                                <input type="range" name="importancia_{{ aspecto.id_aspecto }}" min="1" max="5" value="{{ r.importancia if r else '' }}" class="form-range" required />
-                                <div class="slider-value">{{ r.importancia if r else '—' }}</div>
-                            </div>
-                            <div class="slider-field">
-                                <span class="slider-label">Satisfaccion</span>
-                                <input type="range" name="satisfaccion_{{ aspecto.id_aspecto }}" min="1" max="5" value="{{ r.satisfaccion if r else '' }}" class="form-range" required />
-                                <div class="slider-value">{{ r.satisfaccion if r else '—' }}</div>
+                <!-- Step 2: Cuantitativo -->
+                <div class="step-content" data-step="2">
+                    {% for cuant in cuantitativas %}
+                    {% for cat in cuant.categorias %}
+                    {% set aspectos = cat.aspectos | selectattr('activo') | list %}
+                    {% if aspectos %}
+                    <div class="cat-section">
+                        <div class="cat-title">{{ cat.nombre }}</div>
+                        {% for aspecto in aspectos %}
+                        {% set r = respuestas.get(aspecto.id_aspecto) %}
+                        <div class="aspect-slider-row">
+                            <div class="aspect-slider-name">{{ aspecto.nombre }}</div>
+                            <div class="aspect-slider-controls">
+                                <div class="slider-field">
+                                    <span class="slider-label">Importancia</span>
+                                    <input type="range" name="importancia_{{ aspecto.id_aspecto }}" min="1" max="5" value="{{ r.importancia if r else '' }}" class="form-range" required />
+                                    <div class="slider-value">{{ r.importancia if r else '—' }}</div>
+                                </div>
+                                <div class="slider-field">
+                                    <span class="slider-label">Satisfaccion</span>
+                                    <input type="range" name="satisfaccion_{{ aspecto.id_aspecto }}" min="1" max="5" value="{{ r.satisfaccion if r else '' }}" class="form-range" required />
+                                    <div class="slider-value">{{ r.satisfaccion if r else '—' }}</div>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                    {% endfor %}
-                </div>
-                {% endif %}
-                {% endfor %}
-                {% endfor %}
-
-                <!-- Qualitative Responses -->
-                {% if cualitativas %}
-                <div class="cat-section cualitativas-section">
-                    {% for cual in cualitativas %}
-                    {% set opciones = cual.opciones.all() %}
-                    {% set resp = resp_cuali_map.get(cual.id_pregunta) %}
-                    {% if opciones %}
-                    <div class="mb-3">
-                        <label class="form-label">{{ cual.texto }}</label>
-                        <select name="pregunta_{{ cual.id_pregunta }}" class="form-select">
-                            <option value="">Seleccione...</option>
-                            {% for opcion in opciones %}
-                            <option value="{{ opcion.id_opcion }}" {{ 'selected' if resp and resp.id_opcion == opcion.id_opcion }}>{{ opcion.texto_opcion }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    {% else %}
-                    <div class="sugerencia-field">
-                        <label class="form-label">{{ cual.texto }}</label>
-                        <textarea name="pregunta_{{ cual.id_pregunta }}" class="form-control sugerencia-textarea" rows="5" placeholder="Escriba su respuesta...">{{ resp.texto_libre if resp and resp.texto_libre else '' }}</textarea>
+                        {% endfor %}
                     </div>
                     {% endif %}
                     {% endfor %}
+                    {% endfor %}
+                    <div class="d-flex justify-content-between gap-2 mt-4">
+                        <a href="{{ url_for('encuestas.detalle', id=encuesta.id_encuesta) }}" class="btn btn-secondary">Anterior</a>
+                        <button type="button" class="btn btn-primary btn-next-step">Siguiente</button>
+                    </div>
                 </div>
-                {% endif %}
 
-                <div class="d-flex justify-content-end gap-2">
-                    <a href="{{ url_for('encuestas.detalle', id=encuesta.id_encuesta) }}" class="btn btn-secondary">Cancelar</a>
-                    <button type="submit" class="btn btn-primary">Guardar Respuestas</button>
+                <!-- Step 3: Cualitativo (option-based) -->
+                <div class="step-content d-none" data-step="3">
+                    {% if cualitativas_opciones %}
+                    <div class="cat-section cualitativas-section">
+                        {% for cual in cualitativas_opciones %}
+                        {% set opciones = cual.opciones.all() %}
+                        {% if opciones %}
+                        {% set resp = resp_cuali_map.get(cual.id_pregunta) %}
+                        {% set has_otros = opciones | selectattr('texto_opcion', 'match', '.*[Oo]tros.*') | list %}
+                        <div class="mb-3">
+                            <label class="form-label">{{ cual.texto }}</label>
+                            <select name="pregunta_{{ cual.id_pregunta }}" class="form-select cualitativa-select" data-pregunta="{{ cual.id_pregunta }}" {% if has_otros %}data-has-otros="1"{% endif %}>
+                                <option value="">Seleccione...</option>
+                                {% for opcion in opciones %}
+                                <option value="{{ opcion.id_opcion }}" {{ 'selected' if resp and resp.id_opcion == opcion.id_opcion }}>{{ opcion.texto_opcion }}</option>
+                                {% endfor %}
+                            </select>
+                            {% if has_otros %}
+                            <input type="text" name="texto_libre_{{ cual.id_pregunta }}" class="form-control mt-2 otros-input" data-pregunta="{{ cual.id_pregunta }}" placeholder="Especifique..." value="{{ resp.texto_libre if resp and resp.texto_libre else '' }}" style="display:none;" />
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center py-3">No hay preguntas cualitativas configuradas.</p>
+                    {% endif %}
+                    <div class="d-flex justify-content-between gap-2 mt-4">
+                        <button type="button" class="btn btn-secondary btn-prev-step">Anterior</button>
+                        <button type="button" class="btn btn-primary btn-next-step">Siguiente</button>
+                    </div>
                 </div>
+
+                <!-- Step 4: Sugerencia (text-only) -->
+                <div class="step-content d-none" data-step="4">
+                    {% if cualitativas_texto %}
+                    <div class="cat-section">
+                        {% for cual in cualitativas_texto %}
+                        {% set resp = resp_cuali_map.get(cual.id_pregunta) %}
+                        <div class="sugerencia-field">
+                            <label class="form-label">{{ cual.texto }}</label>
+                            <textarea name="pregunta_{{ cual.id_pregunta }}" class="form-control sugerencia-textarea" rows="5" placeholder="Escriba su respuesta...">{{ resp.texto_libre if resp and resp.texto_libre else '' }}</textarea>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center py-3">No hay preguntas de sugerencia configuradas.</p>
+                    {% endif %}
+                    <div class="d-flex justify-content-between gap-2 mt-4">
+                        <button type="button" class="btn btn-secondary btn-prev-step">Anterior</button>
+                        <button type="submit" class="btn btn-primary">Guardar Respuestas</button>
+                    </div>
+                </div>
+
             </form>
             {% endif %}
         </div>
@@ -110,13 +136,86 @@
 {% block extra_js %}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('.form-range').forEach(function (slider) {
+    // --- Multi-step navigation ---
+    var currentStep = 2;
+    var totalSteps = 4;
+    var stepContents = document.querySelectorAll('.step-content');
+    var stepIndicators = document.querySelectorAll('.step-indicator .step[data-step]');
+
+    function showStep(step) {
+        currentStep = step;
+        stepContents.forEach(function (el) {
+            el.classList.toggle('d-none', parseInt(el.dataset.step) !== step);
+        });
+        stepIndicators.forEach(function (el) {
+            var s = parseInt(el.dataset.step);
+            el.classList.remove('active', 'done');
+            if (s === step) {
+                el.classList.add('active');
+            } else if (s < step) {
+                el.classList.add('done');
+            }
+        });
+    }
+
+    document.querySelectorAll('.btn-next-step').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (currentStep < totalSteps) showStep(currentStep + 1);
+        });
+    });
+
+    document.querySelectorAll('.btn-prev-step').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (currentStep > 2) showStep(currentStep - 1);
+        });
+    });
+
+    // --- Slider colors ---
+    var SCORE_COLORS = {
+        1: '#dc2626',
+        2: '#dc2626',
+        3: '#f59e0b',
+        4: '#16a34a',
+        5: '#16a34a',
+    };
+
+    function sliderColor(val) {
+        return SCORE_COLORS[val] || '#09090b';
+    }
+
+    function updateSlider(slider) {
+        var val = parseInt(slider.value, 10);
+        var pct = ((val - 1) / 4) * 100;
+        slider.style.setProperty('--slider-color', sliderColor(val));
+        slider.style.setProperty('--slider-pct', pct + '%');
+
         var valueDisplay = slider.parentElement.querySelector('.slider-value');
-        function update() {
-            valueDisplay.textContent = slider.value || '—';
+        if (valueDisplay) {
+            valueDisplay.textContent = val || '—';
+            valueDisplay.style.color = val ? sliderColor(val) : '';
         }
-        slider.addEventListener('input', update);
-        update();
+    }
+
+    document.querySelectorAll('.form-range').forEach(function (slider) {
+        slider.addEventListener('input', function () { updateSlider(this); });
+        updateSlider(slider);
+    });
+
+    // --- "Otros" write-in toggle ---
+    document.querySelectorAll('.cualitativa-select[data-has-otros]').forEach(function (select) {
+        var preguntaId = select.dataset.pregunta;
+        var otrosInput = document.querySelector('.otros-input[data-pregunta="' + preguntaId + '"]');
+        if (!otrosInput) return;
+
+        function toggleOtros() {
+            var selectedText = select.options[select.selectedIndex].text;
+            var isOtros = selectedText.toLowerCase().indexOf('otros') !== -1;
+            otrosInput.style.display = isOtros ? 'block' : 'none';
+            if (!isOtros) otrosInput.value = '';
+        }
+
+        select.addEventListener('change', toggleOtros);
+        toggleOtros();
     });
 });
 </script>

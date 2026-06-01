@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request, Response
 from flask_login import login_required
-from app.models import Encuesta, Pregunta, Cualitativa, Cuantitativa, RespuestaAspecto, RespuestaCualitativa
+from app.models import Encuesta, Pregunta, Cualitativa, Cuantitativa, RespuestaAspecto, RespuestaCualitativa, Opcion
 from app import db
 from app.helpers import calcular_promedios
 
@@ -53,6 +53,7 @@ def capturar(id: int) -> Response | str:
         for cual in cualitativas:
             opciones = cual.opciones.all()
             value = request.form.get(f'pregunta_{cual.id_pregunta}', '').strip()
+            texto_libre = request.form.get(f'texto_libre_{cual.id_pregunta}', '').strip()
 
             existing = RespuestaCualitativa.query.filter_by(
                 id_encuesta=id, id_pregunta=cual.id_pregunta
@@ -61,13 +62,18 @@ def capturar(id: int) -> Response | str:
             if opciones:
                 # Closed question with options
                 if value:
+                    # Check if selected option is "Otros" — save text too
+                    opcion = Opcion.query.get(int(value))
+                    es_otros = opcion and 'otros' in opcion.texto_opcion.lower()
+
                     if existing:
                         existing.id_opcion = int(value)
-                        existing.texto_libre = None
+                        existing.texto_libre = texto_libre if es_otros and texto_libre else None
                     else:
                         db.session.add(RespuestaCualitativa(
                             id_encuesta=id, id_pregunta=cual.id_pregunta,
-                            id_opcion=int(value), texto_libre=None
+                            id_opcion=int(value),
+                            texto_libre=texto_libre if es_otros and texto_libre else None
                         ))
             else:
                 # Open-text question
@@ -99,11 +105,16 @@ def capturar(id: int) -> Response | str:
     resp_cuali = RespuestaCualitativa.query.filter_by(id_encuesta=id).all()
     resp_cuali_map = {r.id_pregunta: r for r in resp_cuali}
 
+    # Separate option-based cualitativas from text-only (sugerencias)
+    cualitativas_opciones = [c for c in cualitativas if c.opciones.count() > 0]
+    cualitativas_texto = [c for c in cualitativas if c.opciones.count() == 0]
+
     promedios = calcular_promedios(id)
 
     return render_template('encuestas/capturar.html',
                            encuesta=encuesta,
-                           cualitativas=cualitativas,
+                           cualitativas_opciones=cualitativas_opciones,
+                           cualitativas_texto=cualitativas_texto,
                            cuantitativas=cuantitativas,
                            respuestas=respuestas_dict,
                            resp_cuali_map=resp_cuali_map,

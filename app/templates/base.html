@@ -103,6 +103,34 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+    {# --- Flash message dismiss & auto-hide --- #}
+    <script>
+    (function () {
+        var alerts = document.querySelectorAll('.flash-alert');
+        alerts.forEach(function (alert) {
+            // Close button handler
+            var btn = alert.querySelector('.flash-close');
+            if (btn) {
+                btn.addEventListener('click', function () {
+                    alert.remove();
+                    var wrapper = document.querySelector('.flash-messages-wrapper');
+                    if (wrapper && !wrapper.children.length) wrapper.remove();
+                });
+            }
+            // Auto-hide after 5 seconds
+            setTimeout(function () {
+                if (alert.parentNode) {
+                    alert.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
+                    alert.style.opacity = '0';
+                    alert.style.transform = 'translateX(20px)';
+                    setTimeout(function () { if (alert.parentNode) alert.remove(); }, 300);
+                }
+            }, 5000);
+        });
+    })();
+    </script>
+
     {% block extra_js %}{% endblock %}
 
     {# --- Sidebar toggle script --- #}

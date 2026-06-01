@@ -26,9 +26,12 @@
                 <label class="filtro-label">Periodo</label>
                 <select name="meses" class="filtro-select filtro-periodo">
                     <option value="0" selected>Todo el tiempo</option>
+                    <option value="1">1 mes</option>
                     <option value="3">3 meses</option>
                     <option value="6">6 meses</option>
+                    <option value="9">9 meses</option>
                     <option value="12">12 meses</option>
+                    <option value="24">24 meses</option>
                 </select>
             </div>
             <button type="submit" class="btn btn-primary btn-filtrar">
@@ -37,18 +40,28 @@
             </button>
         </form>
         <div class="export-actions">
-            <a id="btn-export-pdf" class="btn btn-ghost btn-export" href="#">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-                PDF
-            </a>
-            <a id="btn-export-excel" class="btn btn-ghost btn-export" href="#">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="12" y2="15"/></svg>
-                Excel
-            </a>
+            <div class="export-dropdown">
+                <button id="btn-export-toggle" class="btn btn-primary btn-export" type="button">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    Exportar
+                    <svg class="export-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <div id="export-menu" class="export-menu">
+                    <a id="btn-export-pdf" class="export-menu-item" href="#">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                        Exportar PDF
+                    </a>
+                    <a id="btn-export-excel" class="export-menu-item" href="#">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="12" y2="15"/></svg>
+                        Exportar Excel
+                    </a>
+                </div>
+            </div>
         </div>
     </div>
 
     <!-- KPIs globales -->
+    <h2 class="section-title">Resumen</h2>
     <div class="row g-4 mb-4">
         <div class="col-md-3 col-sm-6">
             <div class="stat-card text-center">
@@ -59,21 +72,21 @@
         </div>
         <div class="col-md-3 col-sm-6">
             <div class="stat-card text-center">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></svg>
                 <div class="stat-value" id="prom-satisfaccion">--</div>
                 <div class="stat-label">Satisfaccion promedio</div>
             </div>
         </div>
         <div class="col-md-3 col-sm-6">
             <div class="stat-card text-center">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-2"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/><path d="M12 8v8"/><path d="m8 12 4 4 4-4"/></svg>
                 <div class="stat-value" id="brecha-general">--</div>
                 <div class="stat-label">Brecha promedio</div>
             </div>
         </div>
         <div class="col-md-3 col-sm-6">
             <div class="stat-card text-center">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mb-2"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
                 <div class="stat-value" id="total-encuestas">--</div>
                 <div class="stat-label">Encuestas del periodo</div>
             </div>
@@ -81,7 +94,12 @@
     </div>
 
     <!-- Tabla de Aspectos Cuantitativos -->
-    <h2 class="section-title">Aspectos Cuantitativos</h2>
+    <h2 class="section-title" style="display:flex;align-items:center;gap:6px;">
+        Aspectos Cuantitativos
+        <span class="tip-trigger" data-tip="aspectos" tabindex="0">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        </span>
+    </h2>
     <div class="card mb-4">
         <div class="table-responsive">
             <table class="table aspectos-table">
@@ -102,8 +120,59 @@
         </div>
     </div>
 
-    <!-- Tendencia Mensual -->
-    <h2 class="section-title">Tendencia Mensual</h2>
+    {# --- Tooltip template for metric info --- #}
+    <template id="tip-aspectos">
+        <div class="tip-content tip-content-grid">
+            <div class="tip-section">
+                <div class="tip-metric">
+                    <strong>Importancia</strong>
+                </div>
+                <div class="tip-desc">Qué tan importante considera el cliente cada aspecto.</div>
+                <div class="tip-row"><span class="tip-swatch" style="background:#16a34a"></span> ≥ 4.0 — Muy importante</div>
+                <div class="tip-row"><span class="tip-swatch" style="background:#f59e0b"></span> 3.0 – 3.9 — Moderada</div>
+                <div class="tip-row"><span class="tip-swatch" style="background:#dc2626"></span> &lt; 3.0 — Poco importante</div>
+            </div>
+            <div class="tip-section">
+                <div class="tip-metric">
+                    <strong>Satisfacción</strong>
+                </div>
+                <div class="tip-desc">Nivel de conformidad con cada aspecto recibido.</div>
+                <div class="tip-row"><span class="tip-swatch" style="background:#16a34a"></span> ≥ 4.0 — Satisfecho</div>
+                <div class="tip-row"><span class="tip-swatch" style="background:#f59e0b"></span> 3.0 – 3.9 — Regular</div>
+                <div class="tip-row"><span class="tip-swatch" style="background:#dc2626"></span> &lt; 3.0 — Insatisfecho</div>
+            </div>
+            <div class="tip-section">
+                <div class="tip-metric">
+                    <strong>Brecha</strong>
+                </div>
+                <div class="tip-desc">Diferencia entre Importancia y Satisfacción.</div>
+                <div class="tip-row"><span class="tip-swatch" style="background:#10B981"></span> ≤ 0 — Sin brecha</div>
+                <div class="tip-row"><span class="tip-swatch" style="background:#f59e0b"></span> 0 – 0.5 — Moderada</div>
+                <div class="tip-row"><span class="tip-swatch" style="background:#EF4444"></span> &gt; 0.5 — Crítica</div>
+            </div>
+        </div>
+    </template>
+
+    {# --- Tooltip template for evolution chart --- #}
+    <template id="tip-evolucion">
+        <div class="tip-content">
+            <div class="tip-section">
+                <div class="tip-metric"><strong>Satisfacción</strong></div>
+                <div class="tip-desc">Evolución mensual del nivel de satisfacción general.</div>
+                <div class="tip-row"><span class="tip-swatch" style="background:#16a34a"></span> ≥ 4.0 — Satisfecho</div>
+                <div class="tip-row"><span class="tip-swatch" style="background:#f59e0b"></span> 3.0 – 3.9 — Regular</div>
+                <div class="tip-row"><span class="tip-swatch" style="background:#dc2626"></span> &lt; 3.0 — Insatisfecho</div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Evolucion de Satisfaccion -->
+    <h2 class="section-title" style="display:flex;align-items:center;gap:6px;">
+        Evolucion de Satisfaccion
+        <span class="tip-trigger" data-tip="evolucion" tabindex="0">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        </span>
+    </h2>
     <div class="card chart-card mb-4">
         <div class="chart-container">
             <canvas id="chart-tendencias"></canvas>
@@ -113,17 +182,13 @@
 
     <!-- Estadisticas Cualitativas -->
     <h2 class="section-title">Estadisticas Cualitativas</h2>
-    <div class="card mb-4">
-        <div id="cualitativas-stats-container" class="cualitativas-stats-container"></div>
-        <div id="empty-cualitativas-stats" class="chart-empty d-none">No hay respuestas cualitativas</div>
-    </div>
+    <div id="cualitativas-stats-container" class="cualitativas-stats-container"></div>
+    <div id="empty-cualitativas-stats" class="chart-empty d-none">No hay respuestas cualitativas</div>
 
     <!-- Sugerencias Recientes -->
     <h2 class="section-title">Sugerencias Recientes</h2>
-    <div class="card cualitativas-card mb-4">
-        <div id="cualitativas-feed" class="cualitativas-feed"></div>
-        <div id="empty-cualitativas" class="chart-empty d-none">No hay sugerencias registradas</div>
-    </div>
+    <div id="cualitativas-feed" class="cualitativas-feed"></div>
+    <div id="empty-cualitativas" class="chart-empty d-none">No hay sugerencias registradas</div>
 </div>
 {% endblock %}
 
@@ -132,60 +197,169 @@
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     var brandPrimary = '#09090b';
-    var zinc400 = '#a1a1aa';
     var zinc200 = '#e4e4e7';
     var green600 = '#16a34a';
     var red600 = '#dc2626';
     var orange500 = '#f59e0b';
 
     var ctxTend = document.getElementById('chart-tendencias').getContext('2d');
+
+    // Smooth color gradient along the line based on Y value
+    function zoneColor(val) {
+        if (val >= 4.0) return green600;
+        if (val >= 3.0) return orange500;
+        return red600;
+    }
+
+    // Interpolate between two hex colors
+    function lerpColor(hex1, hex2, t) {
+        var r1 = parseInt(hex1.slice(1,3), 16), g1 = parseInt(hex1.slice(3,5), 16), b1 = parseInt(hex1.slice(5,7), 16);
+        var r2 = parseInt(hex2.slice(1,3), 16), g2 = parseInt(hex2.slice(3,5), 16), b2 = parseInt(hex2.slice(5,7), 16);
+        var r = Math.round(r1 + (r2 - r1) * t);
+        var g = Math.round(g1 + (g2 - g1) * t);
+        var b = Math.round(b1 + (b2 - b1) * t);
+        return 'rgb(' + r + ',' + g + ',' + b + ')';
+    }
+
+    // Smooth gradient color: blends near boundaries for smooth transitions
+    function smoothColor(val) {
+        var bz = 0.12; // blend zone radius
+        if (val >= 4.0 + bz) return green600;
+        if (val >= 4.0 - bz && val < 4.0 + bz) {
+            var t = (val - (4.0 - bz)) / (2 * bz);
+            return lerpColor(orange500, green600, t);
+        }
+        if (val >= 3.0 + bz) return orange500;
+        if (val >= 3.0 - bz && val < 3.0 + bz) {
+            var t = (val - (3.0 - bz)) / (2 * bz);
+            return lerpColor(red600, orange500, t);
+        }
+        return red600;
+    }
+
+    // Custom line plugin — smooth gradient coloring along the line
+    var zoneLinePlugin = {
+        id: 'zoneLine',
+        afterDatasetsDraw: function (chart) {
+            var ctx = chart.ctx;
+            var meta = chart.getDatasetMeta(0);
+            var data = chart.data.datasets[0].data;
+            if (!data || data.length < 2 || !meta.data.length) return;
+
+            var tension = chart.data.datasets[0].tension || 0;
+
+            ctx.save();
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            // Get cubic bezier control points
+            function getCp(i0, i1) {
+                var p0 = meta.data[i0], p1 = meta.data[i1];
+                if (tension === 0) return null;
+                var dist = Math.abs(p1.x - p0.x) * tension;
+                return { cp1x: p0.x + dist, cp1y: p0.y, cp2x: p1.x - dist, cp2y: p1.y };
+            }
+
+            function bezierPt(p0, cp, p1, t) {
+                var mt = 1 - t;
+                return {
+                    x: mt*mt*mt*p0.x + 3*mt*mt*t*cp.cp1x + 3*mt*t*t*cp.cp2x + t*t*t*p1.x,
+                    y: mt*mt*mt*p0.y + 3*mt*mt*t*cp.cp1y + 3*mt*t*t*cp.cp2y + t*t*t*p1.y
+                };
+            }
+
+            for (var i = 0; i < data.length - 1; i++) {
+                var p0 = meta.data[i], p1 = meta.data[i + 1];
+                var v0 = data[i], v1 = data[i + 1];
+                var cp = getCp(i, i + 1);
+                var steps = 60;
+
+                var prevPt = null;
+                for (var k = 0; k <= steps; k++) {
+                    var t = k / steps;
+                    var pt = cp ? bezierPt(p0, cp, p1, t) : {
+                        x: p0.x + t * (p1.x - p0.x),
+                        y: p0.y + t * (p1.y - p0.y)
+                    };
+                    var val = v0 + t * (v1 - v0);
+
+                    if (prevPt) {
+                        ctx.beginPath();
+                        ctx.strokeStyle = smoothColor(val);
+                        ctx.moveTo(prevPt.x, prevPt.y);
+                        ctx.lineTo(pt.x, pt.y);
+                        ctx.stroke();
+                    }
+                    prevPt = pt;
+                }
+            }
+            ctx.restore();
+        }
+    };
+
     var chartTendencias = new Chart(ctxTend, {
         type: 'line',
         data: {
             labels: [],
-            datasets: [
-                {
-                    label: 'Satisfaccion',
-                    data: [],
-                    borderColor: brandPrimary,
-                    backgroundColor: 'rgba(9, 9, 11, 0.08)',
-                    fill: true,
-                    tension: 0.3,
-                    pointRadius: 4,
-                    pointBackgroundColor: brandPrimary,
-                    borderWidth: 3
+            datasets: [{
+                label: 'Satisfaccion',
+                data: [],
+                borderWidth: 0,
+                fill: false,
+                tension: 0.3,
+                pointRadius: 6,
+                pointBackgroundColor: function (ctx) {
+                    return smoothColor(ctx.dataset.data[ctx.dataIndex]);
                 },
-                {
-                    label: 'Importancia',
-                    data: [],
-                    borderColor: zinc400,
-                    backgroundColor: 'rgba(161, 161, 170, 0.05)',
-                    fill: true,
-                    tension: 0.3,
-                    pointRadius: 3,
-                    pointBackgroundColor: zinc400,
-                    borderWidth: 2
-                }
-            ]
+                pointBorderColor: '#ffffff',
+                pointBorderWidth: 2,
+                pointHoverRadius: 8
+            }]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
             scales: {
-                y: { beginAtZero: true, max: 5, grid: { color: zinc200 }, border: { display: false }, ticks: { font: { size: 11 } } },
-                x: { grid: { display: false }, border: { display: false }, ticks: { font: { size: 11 } } }
+                y: {
+                    beginAtZero: true,
+                    max: 5,
+                    grid: { color: 'rgba(0,0,0,0.06)' },
+                    border: { display: false },
+                    ticks: { font: { size: 11 } }
+                },
+                x: {
+                    grid: { display: false },
+                    border: { display: false },
+                    ticks: { font: { size: 11 } }
+                }
             },
             plugins: {
-                legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', padding: 16, font: { size: 12 } } }
+                legend: {
+                    display: false
+                },
+                tooltip: {
+                    backgroundColor: '#09090b',
+                    titleFont: { size: 12 },
+                    bodyFont: { size: 13, weight: 'bold' },
+                    padding: 10,
+                    cornerRadius: 8,
+                    displayColors: false,
+                    callbacks: {
+                        label: function (ctx) {
+                            return ctx.parsed.y.toFixed(2);
+                        }
+                    }
+                }
             }
-        }
+        },
+        plugins: [zoneLinePlugin]
     });
 
     // Color helper for scores
     function scoreColor(val) {
-        if (val >= 4.5) return green600;
-        if (val >= 3.5) return '#22c55e';
-        if (val >= 2.5) return orange500;
+        if (val >= 4.0) return green600;
+        if (val >= 3.0) return orange500;
         return red600;
     }
 
@@ -211,17 +385,27 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function getFiltrosParaTendencias() {
+        // Use the same date range as KPIs so both stay in sync.
+        // For "Todo el tiempo" (meses=0), send meses=999 as fallback.
         var form = document.getElementById('filtros-form');
         var data = new FormData(form);
         var params = new URLSearchParams();
         for (var pair of data.entries()) {
             if (pair[1]) {
-                if (pair[0] === 'meses' && parseInt(pair[1]) === 0) {
-                    params.set('meses', '999');
-                } else {
-                    params.set(pair[0], pair[1]);
-                }
+                params.set(pair[0], pair[1]);
             }
+        }
+        var meses = params.get('meses');
+        if (meses && parseInt(meses) > 0) {
+            var hoy = new Date();
+            var desde = new Date();
+            desde.setMonth(desde.getMonth() - parseInt(meses));
+            params.set('fecha_desde', desde.toISOString().split('T')[0]);
+            params.set('fecha_hasta', hoy.toISOString().split('T')[0]);
+            params.delete('meses');
+        } else {
+            // "Todo el tiempo" — replace 0 with a large months value
+            params.set('meses', '999');
         }
         return params;
     }
@@ -253,7 +437,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 document.getElementById('total-encuestas').textContent = g.total_encuestas;
             })
-            .catch(function (err) { console.error('Error loading KPIs:', err); });
+            .catch(function (err) {
+                console.error('Error loading KPIs:', err);
+                document.getElementById('prom-importancia').textContent = '--';
+                document.getElementById('prom-satisfaccion').textContent = '--';
+                document.getElementById('brecha-general').textContent = '--';
+                document.getElementById('total-encuestas').textContent = '--';
+            });
     }
 
     function cargarAspectosTabla(filtros) {
@@ -271,7 +461,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     var a = data[i];
                     var brechaClass = '';
                     if (a.brecha > 0.5) brechaClass = 'brecha-high';
-                    else if (a.brecha <= 0) brechaClass = 'brecha-ok';
+                    else if (a.brecha > 0) brechaClass = 'brecha-warn';
+                    else brechaClass = 'brecha-ok';
                     html += '<tr>' +
                         '<td>' + a.nombre + '</td>' +
                         '<td class="text-center score-val" style="color:' + scoreColor(a.prom_importancia) + '">' + a.prom_importancia.toFixed(2) + '</td>' +
@@ -281,7 +472,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
                 tbody.innerHTML = html;
             })
-            .catch(function (err) { console.error('Error loading aspectos:', err); });
+            .catch(function (err) {
+                console.error('Error loading aspectos:', err);
+                document.getElementById('aspectos-tbody').innerHTML = '<tr class="empty-row"><td colspan="4" class="text-center text-muted">Sin datos</td></tr>';
+            });
     }
 
     function cargarTendencias(filtros) {
@@ -300,13 +494,15 @@ document.addEventListener('DOMContentLoaded', function () {
                 emptyMsg.classList.add('d-none');
                 var labels = data.map(function (d) { return d.periodo; });
                 var satData = data.map(function (d) { return d.prom_satisfaccion; });
-                var impData = data.map(function (d) { return d.prom_importancia; });
                 chartTendencias.data.labels = labels;
                 chartTendencias.data.datasets[0].data = satData;
-                chartTendencias.data.datasets[1].data = impData;
                 chartTendencias.update();
             })
-            .catch(function (err) { console.error('Error loading trend data:', err); });
+            .catch(function (err) {
+                console.error('Error loading trend data:', err);
+                document.getElementById('chart-tendencias').classList.add('d-none');
+                document.getElementById('empty-tendencias').classList.remove('d-none');
+            });
     }
 
     function cargarEstadisticasCualitativas(filtros) {
@@ -323,23 +519,59 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
                 emptyEl.classList.add('d-none');
                 var html = '';
-                data.forEach(function (grupo) {
+                data.forEach(function (grupo, gi) {
                     html += '<div class="cualitativas-stats-group">';
                     html += '<div class="cualitativas-stats-question">' + grupo.pregunta + ' <span class="cualitativas-stats-total">(' + grupo.total_respuestas + ')</span></div>';
-                    grupo.opciones.forEach(function (opt) {
-                        var barColor = scoreColor(opt.porcentaje / 100 * 5);
+                    grupo.opciones.forEach(function (opt, oi) {
+                        var isOtro = opt.opcion.trim().toLowerCase().startsWith('otro');
+                        var toggleId = 'otros-' + gi + '-' + oi;
                         html += '<div class="cualitativas-stats-row">';
+                        html += '<div class="cualitativas-stats-option-group">';
                         html += '<span class="cualitativas-stats-option">' + opt.opcion + '</span>';
-                        html += '<span class="cualitativas-stats-count">' + opt.cantidad + '</span>';
-                        html += '<span class="cualitativas-stats-pct" style="color:' + barColor + '">' + opt.porcentaje.toFixed(1) + '%</span>';
-                        html += '<div class="pct-bar-bg"><div class="pct-bar-fill" style="width:' + opt.porcentaje + '%;background:' + barColor + '"></div></div>';
+                        if (isOtro && grupo.otros_textos && grupo.otros_textos.length > 0) {
+                            html += '<span class="cualitativas-toggle" data-target="' + toggleId + '" role="button" tabindex="0">'
+                                + '<svg class="toggle-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>'
+                                + '</span>';
+                        }
                         html += '</div>';
+                        html += '<span class="cualitativas-stats-count">' + opt.cantidad + '</span>';
+                        html += '<span class="cualitativas-stats-pct">' + opt.porcentaje.toFixed(1) + '%</span>';
+                        html += '<div class="pct-bar-bg"><div class="pct-bar-fill" style="width:' + opt.porcentaje + '%;background:var(--foreground)"></div></div>';
+                        html += '</div>';
+                        // Collapsible "Otros" write-in texts
+                        if (isOtro && grupo.otros_textos && grupo.otros_textos.length > 0) {
+                            html += '<div id="' + toggleId + '" class="cualitativas-otros-collapse">';
+                            grupo.otros_textos.forEach(function (txt) {
+                                html += '<div class="cualitativas-otros-item">' + txt + '</div>';
+                            });
+                            html += '</div>';
+                        }
                     });
                     html += '</div>';
                 });
                 container.innerHTML = html;
             })
-            .catch(function (err) { console.error('Error loading estadisticas cualitativas:', err); });
+            .catch(function (err) {
+                console.error('Error loading estadisticas cualitativas:', err);
+                document.getElementById('cualitativas-stats-container').innerHTML = '';
+                document.getElementById('empty-cualitativas-stats').classList.remove('d-none');
+            });
+    }
+
+    // Toggle expand/collapse for "Otros" texts (event delegation)
+    var cualContainer = document.getElementById('cualitativas-stats-container');
+    if (cualContainer) {
+        cualContainer.addEventListener('click', function (e) {
+            var toggle = e.target.closest('.cualitativas-toggle');
+            if (!toggle) return;
+            var targetId = toggle.getAttribute('data-target');
+            var target = document.getElementById(targetId);
+            if (target) {
+                e.stopPropagation();
+                target.classList.toggle('open');
+                toggle.classList.toggle('open');
+            }
+        });
     }
 
     function cargarSugerencias(filtros) {
@@ -356,9 +588,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
                 emptyEl.classList.add('d-none');
                 feed.innerHTML = data.map(function (r) {
+                    var fecha = r.fecha_aplicacion;
+                    var fechaParts = fecha.split(' ')[0].split('-');
+                    var fechaFormateada = fechaParts[2] + '/' + fechaParts[1] + '/' + fechaParts[0];
                     return '<div class="cualitativa-item">' +
                         '<div class="cualitativa-meta">' +
-                        '<span class="cualitativa-date">' + r.fecha_aplicacion + '</span>' +
+                        '<span class="cualitativa-date">' + fechaFormateada + '</span>' +
                         '<span class="cualitativa-sep">&middot;</span>' +
                         '<span class="cualitativa-client">' + r.nombre_cliente + '</span>' +
                         '<span class="cualitativa-sep">&middot;</span>' +
@@ -368,8 +603,31 @@ document.addEventListener('DOMContentLoaded', function () {
                         '</div>';
                 }).join('');
             })
-            .catch(function (err) { console.error('Error loading cualitativas:', err); });
+            .catch(function (err) {
+                console.error('Error loading cualitativas:', err);
+                document.getElementById('cualitativas-feed').innerHTML = '';
+                document.getElementById('empty-cualitativas').classList.remove('d-none');
+            });
     }
+
+    // Export dropdown toggle
+    (function () {
+        var toggle = document.getElementById('btn-export-toggle');
+        var menu = document.getElementById('export-menu');
+        var chevron = toggle && toggle.querySelector('.export-chevron');
+        if (!toggle || !menu) return;
+
+        toggle.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var isOpen = menu.classList.toggle('open');
+            if (chevron) chevron.classList.toggle('open', isOpen);
+        });
+
+        document.addEventListener('click', function () {
+            menu.classList.remove('open');
+            if (chevron) chevron.classList.remove('open');
+        });
+    })();
 
     function actualizarExportURLs() {
         var params = getFiltros().toString();
@@ -395,6 +653,58 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     cargarTodo();
+
+    // Metric info tooltip
+    (function () {
+        var triggers = document.querySelectorAll('.tip-trigger');
+        var tipEl = null;
+        var hideTimer = null;
+
+        function showTip(trigger) {
+            if (tipEl) { tipEl.remove(); tipEl = null; }
+            if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+            var id = trigger.getAttribute('data-tip');
+            var tmpl = document.getElementById('tip-' + id);
+            if (!tmpl) return;
+            var clone = tmpl.content.cloneNode(true).firstElementChild;
+            document.body.appendChild(clone);
+            tipEl = clone;
+
+            var rect = trigger.getBoundingClientRect();
+            var tipW = tipEl.offsetWidth;
+            var tipH = tipEl.offsetHeight;
+            var halfW = Math.round(tipW / 2);
+            var left = rect.left + rect.width / 2 - halfW;
+            var top = rect.bottom + 8;
+
+            if (left + tipW > window.innerWidth - 8) left = window.innerWidth - tipW - 8;
+            if (left < 8) left = 8;
+            if (top + tipH > window.innerHeight - 8) top = rect.top - tipH - 8;
+
+            tipEl.style.left = left + 'px';
+            tipEl.style.top = top + 'px';
+
+            tipEl.addEventListener('mouseenter', function () {
+                if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+            });
+            tipEl.addEventListener('mouseleave', function () { hideTip(); });
+        }
+
+        function hideTip() {
+            if (tipEl) { tipEl.remove(); tipEl = null; }
+            if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+        }
+
+        function scheduleHide() {
+            if (hideTimer) clearTimeout(hideTimer);
+            hideTimer = setTimeout(function () { hideTip(); }, 120);
+        }
+
+        triggers.forEach(function (t) {
+            t.addEventListener('mouseenter', function () { showTip(this); });
+            t.addEventListener('mouseleave', function () { scheduleHide(); });
+        });
+    })();
 });
 </script>
 {% endblock %}

@@ -26,14 +26,23 @@ def _seed_questions(encuesta_id: int) -> None:
     db.session.flush()
 
     categorias_data = {
-        'Relacion con el Cliente': [
-            'Profesionalidad', 'Atencion personalizada', 'Viabilidad de solicitud', 'Prontitud',
+        'Relación con el Cliente': [
+            'Profesionalidad',
+            'Atención personalizada, buen trato y fluidez de comunicación',
+            'Viabilidad para solicitar el servicio',
+            'Prontitud del Servicio',
         ],
         'Cumplimiento del Contrato': [
-            'Tiempo de respuesta', 'Cumplimiento de exigencias', 'Cumplimiento de cronograma', 'Posibilidad de nueva solicitud',
+            'Tiempo de respuesta ante la solicitud de oferta',
+            'Cumplimiento de las exigencias del contrato',
+            'Cumplimiento del cronograma pactado',
+            'Posibilidad de nueva solicitud de servicio',
         ],
-        'Calidad Tecnica del Servicio': [
-            'Fiabilidad de informacion', 'Experiencia en equipo', 'Calidad y responsabilidad', 'Aplicacion de normas y procedimientos',
+        'Calidad Técnica del Servicio': [
+            'Fiabilidad de la información',
+            'Experiencia y trabajo en equipo',
+            'Calidad y responsabilidad ante el trabajo',
+            'Aplicación y utilización de normas y procedimientos',
         ],
     }
 
@@ -44,24 +53,26 @@ def _seed_questions(encuesta_id: int) -> None:
         for asp_nombre in aspectos:
             db.session.add(Aspecto(nombre=asp_nombre, id_categoria=cat.id_categoria))
 
-    # Cualitativas
+    # Cualitativas — opciones fieles a la encuesta original
     cualitativa_data = [
-        ('Motivo de eleccion de la entidad', [
-            'Mejor servicio', 'Menor precio', 'Mayor profesionalidad', 'Unico centro', 'Otros',
+        ('¿Por qué escogió a la entidad para el servicio que solicita?', [
+            'Mejor servicio', 'Menor precio', 'Mayor profesionalidad',
+            'Único centro que realiza el servicio', 'Otros aspectos',
         ]),
-        ('Nivel general de satisfaccion', [
+        ('En general ¿Cómo se sintió usted con el servicio recibido?', [
             'Muy satisfecho', 'Satisfecho', 'Indiferente', 'Insatisfecho', 'Poco satisfecho',
         ]),
-        ('Comparacion con expectativas', [
-            'Mucho mejor', 'Algo mejor', 'Tal como esperaba', 'Algo peor', 'Mucho peor',
+        ('El servicio recibido le resultó:', [
+            'Mucho mejor de lo esperado', 'Algo mejor de lo esperado',
+            'Tal como lo esperaba', 'Algo peor de lo esperado', 'Mucho peor de lo esperado',
         ]),
-        ('Intencion de recompra', [
-            'Seguro que si', 'No sabe', 'Seguro que no',
+        ('¿Piensa volver a elegir nuestro servicio?', [
+            'Seguro que sí', 'No se', 'Seguro que no',
         ]),
-        ('Recomendacion a otras entidades', [
-            'Seguro que si', 'No sabe', 'Seguro que no',
+        ('¿Recomendaría nuestro servicio a otra entidad?', [
+            'Seguro que sí', 'No se', 'Seguro que no',
         ]),
-        ('Sugerencias de mejora', []),  # open text
+        ('Sugerencias de mejora', []),  # texto libre
     ]
 
     for texto, opciones in cualitativa_data:
@@ -114,7 +125,7 @@ def nueva() -> Response | str:
             cod_revop=form.cod_revop.data,
             id_servicio=form.servicio_id.data,
             fecha_aplicacion=date.today(),
-            estado='pendiente'
+            estado='completada'
         )
         db.session.add(encuesta)
         db.session.flush()

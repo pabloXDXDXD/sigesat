@@ -63,7 +63,8 @@ def dashboard() -> str:
         Encuesta, RespuestaAspecto.id_encuesta == Encuesta.id_encuesta
     ).filter(
         Encuesta.fecha_aplicacion >= mes_inicio,
-        Encuesta.fecha_aplicacion < mes_siguiente
+        Encuesta.fecha_aplicacion < mes_siguiente,
+        Encuesta.estado == 'completada'
     ).scalar()
 
     brecha_promedio = db.session.query(
@@ -72,7 +73,8 @@ def dashboard() -> str:
         Encuesta, RespuestaAspecto.id_encuesta == Encuesta.id_encuesta
     ).filter(
         Encuesta.fecha_aplicacion >= mes_inicio,
-        Encuesta.fecha_aplicacion < mes_siguiente
+        Encuesta.fecha_aplicacion < mes_siguiente,
+        Encuesta.estado == 'completada'
     ).scalar()
 
     clientes_mes = db.session.query(func.count(func.distinct(Encuesta.cod_revop))).filter(

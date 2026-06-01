@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
+{% macro score_color(val) %}{% if val >= 4.0 %}#16a34a{% elif val >= 3.0 %}#f59e0b{% else %}#dc2626{% endif %}{% endmacro %}
+{% macro brecha_color(val) %}{% if val <= 0 %}#10B981{% elif val <= 0.5 %}#f59e0b{% else %}#EF4444{% endif %}{% endmacro %}
 <div class="container-fluid px-0">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
@@ -7,71 +9,54 @@
             <p class="text-muted mb-0">{{ encuesta.cliente.nombre }}</p>
         </div>
         <div class="d-flex gap-2 align-items-center">
-            <span class="badge bg-{{ 'warning' if encuesta.estado == 'pendiente' else 'success' if encuesta.estado == 'completada' else 'secondary' }} fs-6 px-3 py-2">
-                {{ encuesta.estado|capitalize }}
-            </span>
             <a href="{{ url_for('encuestas.listar') }}" class="btn btn-secondary">Volver</a>
         </div>
     </div>
 
-    <!-- Encuesta Info Card -->
-    <div class="card mb-4">
-        <div class="card-header">Informacion de la Encuesta</div>
-        <div class="card-body">
-            <div class="row g-3">
-                <div class="col-md-3">
-                    <div class="text-muted small text-uppercase fw-semibold">Cliente</div>
-                    <p class="mb-0 fw-medium">{{ encuesta.cliente.nombre }}</p>
-                    <small class="text-muted">{{ encuesta.cliente.cod_revop }}</small>
-                </div>
-                <div class="col-md-3">
-                    <div class="text-muted small text-uppercase fw-semibold">Servicio</div>
-                    <p class="mb-0 fw-medium">{{ encuesta.servicio.nombre }}</p>
-                </div>
-                <div class="col-md-3">
-                    <div class="text-muted small text-uppercase fw-semibold">Fecha de Aplicacion</div>
-                    <p class="mb-0 fw-medium">{{ encuesta.fecha_aplicacion.strftime('%d/%m/%Y') }}</p>
-                </div>
-                <div class="col-md-3">
-                    <div class="text-muted small text-uppercase fw-semibold">Estado</div>
-                    <p class="mb-0">
-                        {% if encuesta.estado == 'pendiente' %}
-                        <span class="badge bg-warning">Pendiente</span>
-                        {% elif encuesta.estado == 'completada' %}
-                        <span class="badge bg-success">Completada</span>
-                        {% elif encuesta.estado == 'anulada' %}
-                        <span class="badge bg-secondary">Anulada</span>
-                        {% endif %}
-                    </p>
-                </div>
+    <!-- Informacion de la Encuesta -->
+    <h2 class="section-title">Informacion de la Encuesta</h2>
+    <div class="row g-4 mb-4">
+        <div class="col-md-4 col-sm-6">
+            <div class="stat-card">
+                <div class="stat-value" style="font-size:1.125rem;font-family:inherit;font-weight:600;">{{ encuesta.cliente.nombre }}</div>
+                <div class="stat-label">Cliente</div>
+                <div style="font-size:0.75rem;color:var(--muted-foreground);margin-top:2px;">{{ encuesta.cliente.cod_revop }}</div>
+            </div>
+        </div>
+        <div class="col-md-4 col-sm-6">
+            <div class="stat-card">
+                <div class="stat-value" style="font-size:1.125rem;font-family:inherit;font-weight:600;">{{ encuesta.servicio.nombre }}</div>
+                <div class="stat-label">Servicio</div>
+            </div>
+        </div>
+        <div class="col-md-4 col-sm-6">
+            <div class="stat-card">
+                <div class="stat-value" style="font-size:1.125rem;font-family:inherit;font-weight:600;">{{ encuesta.fecha_aplicacion.strftime('%d/%m/%Y') }}</div>
+                <div class="stat-label">Fecha de Aplicacion</div>
             </div>
         </div>
     </div>
 
     {% if promedios and promedios.total %}
-    <!-- Averages Summary -->
-    <div class="card mb-4">
-        <div class="card-header">Promedios Generales</div>
-        <div class="card-body">
-            <div class="row g-3 text-center">
-                <div class="col-md-4">
-                    <div class="stat-card">
-                        <div class="stat-label">Importancia Promedio</div>
-                        <div class="stat-value">{{ promedios.total.promedio_importancia }}</div>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="stat-card">
-                        <div class="stat-label">Satisfaccion Promedio</div>
-                        <div class="stat-value" style="color: var(--success);">{{ promedios.total.promedio_satisfaccion }}</div>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="stat-card">
-                        <div class="stat-label">Brecha</div>
-                        <div class="stat-value" style="color: {{ 'var(--error)' if promedios.total.brecha > 0 else 'var(--success)' }};">{{ promedios.total.brecha }}</div>
-                    </div>
-                </div>
+    <!-- Promedios Generales -->
+    <h2 class="section-title">Promedios Generales</h2>
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="stat-card text-center">
+                <div class="stat-value" style="color:{{ score_color(promedios.total.promedio_importancia) }}">{{ promedios.total.promedio_importancia }}</div>
+                <div class="stat-label">Importancia Promedio</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card text-center">
+                <div class="stat-value" style="color:{{ score_color(promedios.total.promedio_satisfaccion) }}">{{ promedios.total.promedio_satisfaccion }}</div>
+                <div class="stat-label">Satisfaccion Promedio</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card text-center">
+                <div class="stat-value" style="color:{{ brecha_color(promedios.total.brecha) }}">{{ promedios.total.brecha }}</div>
+                <div class="stat-label">Brecha</div>
             </div>
         </div>
     </div>
@@ -79,73 +64,88 @@
     <!-- Per Categoria Sections -->
     {% for cat, aspectos in aspectos_por_cat.items() %}
     {% set cat_data = promedios.categorias.get(cat.id_categoria) %}
-    <div class="card mb-3">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <span>{{ cat.nombre }}</span>
-            {% if cat_data %}
-            <div class="d-flex gap-3 small text-muted">
-                <span>Imp: <strong class="text-dark">{{ cat_data.promedio_importancia }}</strong></span>
-                <span>Sat: <strong class="text-dark">{{ cat_data.promedio_satisfaccion }}</strong></span>
-                <span>Brecha: <strong class="{{ 'text-danger' if cat_data.brecha > 0 else 'text-success' }}">{{ cat_data.brecha }}</strong></span>
-            </div>
-            {% endif %}
-        </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table mb-0">
-                    <thead>
-                        <tr>
-                            <th>Aspecto</th>
-                            <th class="text-center">Importancia</th>
-                            <th class="text-center">Satisfaccion</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for aspecto in aspectos %}
-                        {% set asp_data = promedios.aspectos.get(aspecto.id_aspecto) %}
-                        <tr>
-                            <td>{{ aspecto.nombre }}</td>
-                            {% if asp_data %}
-                            <td class="text-center fw-medium">{{ asp_data.importancia }}</td>
-                            <td class="text-center fw-medium">{{ asp_data.satisfaccion }}</td>
-                            {% else %}
-                            <td class="text-center text-muted">—</td>
-                            <td class="text-center text-muted">—</td>
-                            {% endif %}
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+    <h2 class="section-title">{{ cat.nombre }}</h2>
+    <div class="card mb-4">
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>Aspecto</th>
+                        <th class="text-center">Importancia</th>
+                        <th class="text-center">Satisfaccion</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for aspecto in aspectos %}
+                    {% set asp_data = promedios.aspectos.get(aspecto.id_aspecto) %}
+                    <tr>
+                        <td>{{ aspecto.nombre }}</td>
+                        {% if asp_data %}
+                        <td class="text-center fw-medium" style="color:{{ score_color(asp_data.importancia) }}">{{ asp_data.importancia }}</td>
+                        <td class="text-center fw-medium" style="color:{{ score_color(asp_data.satisfaccion) }}">{{ asp_data.satisfaccion }}</td>
+                        {% else %}
+                        <td class="text-center text-muted">—</td>
+                        <td class="text-center text-muted">—</td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
     </div>
     {% endfor %}
-    {% else %}
-    <div class="card mb-4">
-        <div class="card-body text-center py-4">
-            <p class="text-muted mb-0">Esta encuesta aun no tiene respuestas. Los promedios se calcularan una vez completada la captura.</p>
-        </div>
-    </div>
-    {% endif %}
 
-    <!-- Qualitative Responses -->
+    <!-- Respuestas Cualitativas -->
     {% if cualitativas %}
-    <div class="card mb-3">
-        <div class="card-header">Respuestas Cualitativas</div>
+    {% set otras_cuali = cualitativas | rejectattr('texto', 'match', '^Sugerencias') | list %}
+    {% if otras_cuali %}
+    <h2 class="section-title">Respuestas Cualitativas</h2>
+    <div class="card mb-4">
         <div class="card-body">
             <div class="row g-3">
-                {% for cual in cualitativas %}
+                {% for cual in otras_cuali %}
                 {% set resp = resp_cuali_map.get(cual.id_pregunta) %}
                 <div class="col-md-6">
                     <div class="text-muted small text-uppercase fw-semibold">{{ cual.texto }}</div>
                     {% if resp and resp.opcion %}
                     <p class="mb-0">{{ resp.opcion.texto_opcion }}</p>
+                    {% if resp.texto_libre %}
+                    <p class="mb-0 text-muted fst-small" style="font-size:0.8rem;">↳ {{ resp.texto_libre }}</p>
+                    {% endif %}
+                    {% elif resp and resp.texto_libre %}
+                    <p class="mb-0">{{ resp.texto_libre }}</p>
                     {% else %}
                     <p class="mb-0 text-muted">—</p>
                     {% endif %}
                 </div>
                 {% endfor %}
             </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% set sugerencias = cualitativas | selectattr('texto', 'match', '^Sugerencias') | list %}
+    {% if sugerencias %}
+    <h2 class="section-title">Sugerencias de mejora</h2>
+    <div class="card mb-4">
+        <div class="card-body">
+            {% for cual in sugerencias %}
+            {% set resp = resp_cuali_map.get(cual.id_pregunta) %}
+            {% if resp and resp.texto_libre %}
+            <div class="mb-2 fst-italic">"{{ resp.texto_libre }}"</div>
+            {% else %}
+            <p class="text-muted mb-0">Sin sugerencias</p>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    {% endif %}
+
+    {% else %}
+    <div class="card mb-4">
+        <div class="card-body text-center py-4">
+            <p class="text-muted mb-0">Esta encuesta aun no tiene respuestas. Los promedios se calcularan una vez completada la captura.</p>
         </div>
     </div>
     {% endif %}

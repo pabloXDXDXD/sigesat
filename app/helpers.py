@@ -36,8 +36,10 @@ def calcular_promedios(encuesta_id: int) -> Dict[str, Any]:
             'categoria_id': aspecto.id_categoria
         }
 
-    # Per categoria
-    categorias = Categoria.query.all()
+    # Per categoria — only categories belonging to this encuesta's questions
+    from app.models import Cuantitativa
+    cuant_ids = [p.id_pregunta for p in Cuantitativa.query.filter_by(id_encuesta=encuesta_id).all()]
+    categorias = Categoria.query.filter(Categoria.id_pregunta.in_(cuant_ids)).all() if cuant_ids else []
     for cat in categorias:
         asp_ids = [a.id_aspecto for a in Aspecto.query.filter_by(id_categoria=cat.id_categoria).all()]
         cat_resp = [r for r in respuestas if r.id_aspecto in asp_ids]

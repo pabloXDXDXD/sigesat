@@ -11,7 +11,7 @@ def _apply_filtros(query, cliente_id=None, servicio_id=None, fecha_desde=None, f
     if cliente_id:
         query = query.filter(Encuesta.cod_revop == cliente_id)
     if servicio_id:
-        query = query.filter(Encuesta.servicio_id == servicio_id)
+        query = query.filter(Encuesta.id_servicio == servicio_id)
     if fecha_desde:
         query = query.filter(Encuesta.fecha_aplicacion >= datetime.strptime(fecha_desde, '%Y-%m-%d').date())
     if fecha_hasta:
@@ -87,25 +87,29 @@ def get_datos_consolidados(
 
 
 def get_datos_tendencias(
+    cliente_id: Optional[str] = None,
     servicio_id: Optional[int] = None,
     meses: int = 12,
+    fecha_desde: Optional[str] = None,
+    fecha_hasta: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """Get monthly averages for trend chart."""
-    from dateutil.relativedelta import relativedelta
-    hoy = datetime.now().date()
-    fecha_limite = hoy - relativedelta(months=meses)
-
     query = db.session.query(
         func.strftime('%Y-%m', Encuesta.fecha_aplicacion).label('periodo'),
         func.avg(RespuestaAspecto.importancia).label('prom_importancia'),
         func.avg(RespuestaAspecto.satisfaccion).label('prom_satisfaccion'),
         func.count(RespuestaAspecto.id_respuesta).label('total')
     ).join(RespuestaAspecto, Encuesta.id_encuesta == RespuestaAspecto.id_encuesta
-    ).filter(Encuesta.estado == 'completada'
-    ).filter(Encuesta.fecha_aplicacion >= fecha_limite)
+    ).filter(Encuesta.estado == 'completada')
 
-    if servicio_id:
-        query = query.filter(Encuesta.servicio_id == servicio_id)
+    query = _apply_filtros(query, cliente_id, servicio_id, fecha_desde, fecha_hasta)
+
+    # Use explicit date range if provided, otherwise fall back to meses
+    if not fecha_desde and not fecha_hasta:
+        from dateutil.relativedelta import relativedelta
+        hoy = datetime.now().date()
+        fecha_limite = hoy - relativedelta(months=meses)
+        query = query.filter(Encuesta.fecha_aplicacion >= fecha_limite)
 
     query = query.group_by('periodo').order_by('periodo')
     return [{
@@ -244,7 +248,7 @@ def get_respuestas_cualitativas(
     fecha_hasta: Optional[str] = None,
     limit: int = 20,
 ) -> List[Dict[str, Any]]:
-    """Get latest open-text suggestions ('Sugerencias de mejora')."""
+    """Get latest open-text responses: 'Sugerencias de mejora' AND 'Otros' write-ins."""
     from app.models import Opcion
 
     query = db.session.query(
@@ -252,21 +256,14 @@ def get_respuestas_cualitativas(
         Cliente.nombre.label('cliente_nombre'),
         Servicio.nombre.label('servicio_nombre'),
         Pregunta.texto.label('pregunta_texto'),
-        Opcion.texto_opcion.label('opcion_texto'),
         RespuestaCualitativa.texto_libre.label('texto_libre')
     ).join(RespuestaCualitativa, Encuesta.id_encuesta == RespuestaCualitativa.id_encuesta
     ).join(Cliente, Encuesta.cod_revop == Cliente.cod_revop
     ).join(Servicio, Encuesta.id_servicio == Servicio.id_servicio
     ).join(Pregunta, RespuestaCualitativa.id_pregunta == Pregunta.id_pregunta
-    ).outerjoin(Opcion, RespuestaCualitativa.id_opcion == Opcion.id_opcion
     ).filter(Encuesta.estado == 'completada'
-    ).filter(Pregunta.texto.like('%Sugerencia%')
-    ).filter(
-        db.or_(
-            Opcion.texto_opcion.isnot(None),
-            RespuestaCualitativa.texto_libre.isnot(None)
-        )
-    )
+    ).filter(RespuestaCualitativa.texto_libre.isnot(None)
+    ).filter(RespuestaCualitativa.texto_libre != '')
 
     query = _apply_filtros(query, cliente_id, servicio_id, fecha_desde, fecha_hasta)
 
@@ -274,10 +271,11 @@ def get_respuestas_cualitativas(
     rows = query.all()
 
     return [{
-        'texto_respuesta': r.texto_libre if r.texto_libre else (r.opcion_texto or ''),
+        'texto_respuesta': r.texto_libre,
+        'pregunta': r.pregunta_texto,
         'fecha_aplicacion': str(r.fecha_aplicacion),
         'nombre_cliente': r.cliente_nombre,
-        'nombre_servicio': r.nombre_servicio,
+        'nombre_servicio': r.servicio_nombre,
     } for r in rows]
 
 
@@ -287,38 +285,52 @@ def get_estadisticas_cualitativas(
     fecha_desde: Optional[str] = None,
     fecha_hasta: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
-    """Get aggregated stats for closed qualitative questions (questions 1-5 with options)."""
+    """Get aggregated stats for closed qualitative questions.
+    
+    Approach: query responses grouped by question+option, then build the option
+    text lookup separately. This avoids the SQLAlchemy legacy join issue that
+    creates a Cartesian product when joining multiple entities.
+    """
     from app.models import Opcion
 
+    # Step 1: Build option text lookup BEFORE joining (avoids cross-contamination)
+    all_opciones = Opcion.query.all()
+    opcion_map = {o.id_opcion: o.texto_opcion for o in all_opciones}
+
+    # Step 2: Get counts per response, grouped by question text and option id
+    # CRITICAL: must join RespuestaCualitativa -> Pregunta to avoid Cartesian product
     query = db.session.query(
+        Pregunta.id_pregunta,
         Pregunta.texto.label('pregunta_texto'),
-        Opcion.texto_opcion.label('opcion_texto'),
+        RespuestaCualitativa.id_opcion,
         func.count(RespuestaCualitativa.id_respuesta).label('cantidad')
     ).join(RespuestaCualitativa, Pregunta.id_pregunta == RespuestaCualitativa.id_pregunta
-    ).join(Opcion, RespuestaCualitativa.id_opcion == Opcion.id_opcion
     ).join(Encuesta, RespuestaCualitativa.id_encuesta == Encuesta.id_encuesta
-    ).join(Cualitativa, Pregunta.id_pregunta == Cualitativa.id_pregunta
     ).filter(Encuesta.estado == 'completada'
-    ).filter(func.length(Opcion.texto_opcion) > 0)  # Only questions with options
+    ).filter(Pregunta.tipo == 'cualitativa'
+    ).filter(RespuestaCualitativa.id_opcion.isnot(None))
 
     query = _apply_filtros(query, cliente_id, servicio_id, fecha_desde, fecha_hasta)
 
-    query = query.group_by(Pregunta.texto, Opcion.texto_opcion).order_by(Pregunta.id_pregunta, Opcion.id_opcion)
+    query = query.group_by(Pregunta.texto, RespuestaCualitativa.id_opcion
+    ).order_by(Pregunta.texto, RespuestaCualitativa.id_opcion)
     rows = query.all()
 
-    # Organize by question
-    preguntas: Dict[str, Dict[str, int]] = {}
+    # Step 3: Organize by question text (aggregate across all survey instances)
+    preguntas: Dict[str, Dict[str, Any]] = {}
     for r in rows:
-        if r.pregunta_texto not in preguntas:
-            preguntas[r.pregunta_texto] = {}
-        preguntas[r.pregunta_texto][r.opcion_texto] = r.cantidad
+        qtext = r.pregunta_texto
+        if qtext not in preguntas:
+            preguntas[qtext] = {'texto': qtext, 'opciones': {}}
+        texto_opcion = opcion_map.get(r.id_opcion, f'(opcion #{r.id_opcion})')
+        # Accumulate counts across all instances of the same question
+        preguntas[qtext]['opciones'][texto_opcion] = preguntas[qtext]['opciones'].get(texto_opcion, 0) + r.cantidad
 
-    # Calculate totals and percentages, keep only top 2 per question
+    # Step 4: Calculate totals and percentages per question
     result = []
-    for pregunta_texto, opciones in preguntas.items():
-        total = sum(opciones.values())
-        # Sort by count descending, take top 2
-        sorted_opciones = sorted(opciones.items(), key=lambda x: x[1], reverse=True)[:2]
+    for qtext, data in preguntas.items():
+        total = sum(data['opciones'].values())
+        sorted_opciones = sorted(data['opciones'].items(), key=lambda x: x[1], reverse=True)
         opciones_list = []
         for opcion_texto, cantidad in sorted_opciones:
             opciones_list.append({
@@ -326,10 +338,29 @@ def get_estadisticas_cualitativas(
                 'cantidad': cantidad,
                 'porcentaje': round((cantidad / total) * 100, 1) if total > 0 else 0,
             })
+
+        # Collect "Otros" write-in texts for this question
+        otros_texts = []
+        has_otros_option = any('otros' in o.texto_opcion.lower() for o in all_opciones if o.id_pregunta in [
+            p.id_pregunta for p in Pregunta.query.filter_by(texto=qtext).all()
+        ])
+        if has_otros_option:
+            otros_rows = db.session.query(
+                RespuestaCualitativa.texto_libre
+            ).join(Pregunta, Pregunta.id_pregunta == RespuestaCualitativa.id_pregunta
+            ).join(Encuesta, Encuesta.id_encuesta == RespuestaCualitativa.id_encuesta
+            ).filter(Encuesta.estado == 'completada'
+            ).filter(Pregunta.texto == qtext
+            ).filter(RespuestaCualitativa.texto_libre.isnot(None)
+            ).filter(RespuestaCualitativa.texto_libre != ''
+            ).all()
+            otros_texts = [r.texto_libre for r in otros_rows]
+
         result.append({
-            'pregunta': pregunta_texto,
+            'pregunta': data['texto'],
             'total_respuestas': total,
             'opciones': opciones_list,
+            'otros_textos': otros_texts,
         })
 
     return result
@@ -404,7 +435,7 @@ def generar_excel(filtros: Dict[str, Any]) -> io.BytesIO:
     if filtros.get('cliente_id'):
         query = query.filter_by(cod_revop=filtros['cliente_id'])
     if filtros.get('servicio_id'):
-        query = query.filter_by(servicio_id=filtros['servicio_id'])
+        query = query.filter(Encuesta.id_servicio == filtros['servicio_id'])
     if filtros.get('fecha_desde'):
         query = query.filter(Encuesta.fecha_aplicacion >= datetime.strptime(filtros['fecha_desde'], '%Y-%m-%d').date())
     if filtros.get('fecha_hasta'):

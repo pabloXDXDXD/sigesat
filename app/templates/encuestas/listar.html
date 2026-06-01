@@ -13,7 +13,7 @@
             <a href="{{ url_for('encuestas.listar') }}" class="btn btn-secondary">Limpiar</a>
             {% endif %}
         </form>
-        <a href="{{ url_for('encuestas.nueva') }}" class="btn btn-primary">+ Nueva Encuesta</a>
+        <a href="{{ url_for('encuestas.nueva') }}" class="btn btn-primary">+ Nueva</a>
     </div>
 
     {% if encuestas %}
@@ -70,7 +70,7 @@
     {% else %}
     <div class="text-center py-5">
         <p class="text-muted mb-3">No hay encuestas registradas.</p>
-        <a href="{{ url_for('encuestas.nueva') }}" class="btn btn-primary">+ Nueva Encuesta</a>
+        <a href="{{ url_for('encuestas.nueva') }}" class="btn btn-primary">+ Nueva</a>
     </div>
     {% endif %}
 </div>

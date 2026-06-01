@@ -48,8 +48,11 @@ def datos() -> Response:
 @login_required
 def tendencias_datos() -> Response:
     data = get_datos_tendencias(
+        cliente_id=request.args.get('cliente_id', ''),
         servicio_id=request.args.get('servicio_id', type=int),
         meses=request.args.get('meses', 12, type=int),
+        fecha_desde=request.args.get('fecha_desde'),
+        fecha_hasta=request.args.get('fecha_hasta'),
     )
     return jsonify(data)
 
