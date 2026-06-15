@@ -7,7 +7,7 @@
 
             <!-- Step indicator -->
             <div class="step-indicator mb-4">
-                <div class="step done">
+                <div class="step done" data-step="1">
                     <span class="step-number">1</span>
                     <span class="step-label">Crear</span>
                 </div>
@@ -36,6 +36,28 @@
             <form method="POST" id="captura-form">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
+                <!-- Step 1: Resumen de la encuesta -->
+                <div class="step-content d-none" data-step="1">
+                    <div class="resumen-encuesta">
+                        <div class="resumen-row">
+                            <span class="resumen-label">Cliente</span>
+                            <span class="resumen-value">{{ encuesta.cliente.nombre }} ({{ encuesta.cod_revop }})</span>
+                        </div>
+                        <div class="resumen-row">
+                            <span class="resumen-label">Servicio</span>
+                            <span class="resumen-value">{{ encuesta.servicio.nombre }}</span>
+                        </div>
+                        <div class="resumen-row">
+                            <span class="resumen-label">Fecha</span>
+                            <span class="resumen-value">{{ encuesta.fecha_aplicacion.strftime('%d/%m/%Y') }}</span>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between gap-2 mt-4">
+                        <a href="{{ url_for('encuestas.listar') }}" class="btn btn-secondary">Cancelar</a>
+                        <button type="button" class="btn btn-primary btn-next-step">Siguiente</button>
+                    </div>
+                </div>
+
                 <!-- Step 2: Cuantitativo -->
                 <div class="step-content" data-step="2">
                     {% for cuant in cuantitativas %}
@@ -55,7 +77,7 @@
                                     <div class="slider-value">{{ r.importancia if r else '—' }}</div>
                                 </div>
                                 <div class="slider-field">
-                                    <span class="slider-label">Satisfaccion</span>
+                                    <span class="slider-label">Satisfacción</span>
                                     <input type="range" name="satisfaccion_{{ aspecto.id_aspecto }}" min="1" max="5" value="{{ r.satisfaccion if r else '' }}" class="form-range" required />
                                     <div class="slider-value">{{ r.satisfaccion if r else '—' }}</div>
                                 </div>
@@ -67,7 +89,7 @@
                     {% endfor %}
                     {% endfor %}
                     <div class="d-flex justify-content-between gap-2 mt-4">
-                        <a href="{{ url_for('encuestas.detalle', id=encuesta.id_encuesta) }}" class="btn btn-secondary">Anterior</a>
+                        <button type="button" class="btn btn-secondary btn-prev-step">Anterior</button>
                         <button type="button" class="btn btn-primary btn-next-step">Siguiente</button>
                     </div>
                 </div>
@@ -166,7 +188,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.querySelectorAll('.btn-prev-step').forEach(function (btn) {
         btn.addEventListener('click', function () {
-            if (currentStep > 2) showStep(currentStep - 1);
+            if (currentStep > 1) showStep(currentStep - 1);
         });
     });
 

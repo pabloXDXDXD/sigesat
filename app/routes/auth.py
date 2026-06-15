@@ -17,8 +17,13 @@ def login() -> Response | str:
         return redirect(url_for('auth.dashboard'))
 
     if request.method == 'POST':
-        username = request.form.get('username')
-        password = request.form.get('password')
+        username = request.form.get('username', '').strip()
+        password = request.form.get('password', '')
+
+        if not username or not password:
+            flash('Completá todos los campos para iniciar sesión.', 'error')
+            return render_template('auth/login.html')
+
         user = Usuario.query.filter_by(username=username).first()
 
         if user and user.check_password(password):
@@ -27,7 +32,7 @@ def login() -> Response | str:
             flash(f'Bienvenido, {user.username}!', 'success')
             return redirect(next_page or url_for('auth.dashboard'))
 
-        flash('Usuario o contrasena incorrectos.', 'error')
+        flash('Usuario o contraseña incorrectos.', 'error')
 
     return render_template('auth/login.html')
 
@@ -36,7 +41,7 @@ def login() -> Response | str:
 @login_required
 def logout() -> Response:
     logout_user()
-    flash('Sesion cerrada correctamente.', 'info')
+    flash('Sesión cerrada correctamente.', 'info')
     return redirect(url_for('auth.login'))
 
 

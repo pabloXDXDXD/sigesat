@@ -7,7 +7,7 @@
                 <div class="search-input-wrapper" style="position:relative; flex:1;">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted-foreground);pointer-events:none;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
                     <input type="text" name="q" class="form-control" style="padding-left:36px;"
-                           placeholder="Buscar por nombre, tipo o institucion..."
+                           placeholder="Buscar por nombre, tipo o institución..."
                            value="{{ q or '' }}">
                 </div>
                 <button class="btn btn-primary" type="submit">Buscar</button>
@@ -28,7 +28,7 @@
                         <tr>
                             <th>Nombre</th>
                             <th>Tipo</th>
-                            <th>Institucion</th>
+                            <th>Institución</th>
                             <th style="width:120px" class="text-end">Acciones</th>
                         </tr>
                     </thead>
@@ -61,7 +61,7 @@
     </div>
 
     {% if pagination and pagination.pages > 1 %}
-    <nav aria-label="Paginacion de clientes" class="mt-4">
+    <nav aria-label="Paginación de clientes" class="mt-4">
         <ul class="pagination justify-content-center mb-0">
             <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
                 <a class="page-link" href="{{ url_for('clientes.listar', page=pagination.prev_num, q=q) if pagination.has_prev else '#' }}">Anterior</a>

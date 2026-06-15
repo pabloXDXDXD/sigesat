@@ -27,3 +27,11 @@ logs/
 # OS
 .DS_Store
 Thumbs.db
+
+# Scratch / local scripts
+_add_*.py
+_check*.py
+_final_check.py
+
+# Skill registry cache
+.atl/.skill-registry.cache.json

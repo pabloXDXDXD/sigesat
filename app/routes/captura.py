@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request, Response
 from flask_login import login_required
-from app.models import Encuesta, Pregunta, Cualitativa, Cuantitativa, RespuestaAspecto, RespuestaCualitativa, Opcion
+from app.models import Encuesta, Pregunta, Cualitativa, Cuantitativa, RespuestaAspecto, RespuestaCualitativa, Opcion, Cliente, Servicio
 from app import db
 from app.helpers import calcular_promedios
 
@@ -87,6 +87,13 @@ def capturar(id: int) -> Response | str:
                             texto_libre=value, id_opcion=None
                         ))
 
+        # Update step 1 fields (cliente / servicio) if user changed them
+        nuevo_cod_revop = request.form.get('cod_revop', '').strip()
+        nuevo_servicio_id = request.form.get('servicio_id', type=int)
+        if nuevo_cod_revop and nuevo_servicio_id:
+            encuesta.cod_revop = nuevo_cod_revop
+            encuesta.id_servicio = nuevo_servicio_id
+
         if not errores:
             encuesta.estado = 'completada'
 
@@ -111,8 +118,13 @@ def capturar(id: int) -> Response | str:
 
     promedios = calcular_promedios(id)
 
+    clientes = Cliente.query.filter_by(activo=True).order_by(Cliente.nombre).all()
+    servicios = Servicio.query.order_by(Servicio.nombre).all()
+
     return render_template('encuestas/capturar.html',
                            encuesta=encuesta,
+                           clientes=clientes,
+                           servicios=servicios,
                            cualitativas_opciones=cualitativas_opciones,
                            cualitativas_texto=cualitativas_texto,
                            cuantitativas=cuantitativas,

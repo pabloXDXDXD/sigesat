@@ -9,15 +9,15 @@ from app.models import (
     RespuestaAspecto, RespuestaCualitativa, Aspecto, Categoria, Opcion,
 )
 from app import db
-from app.forms import EncuestaForm
 from app.helpers import calcular_promedios
 
 encuestas_bp = Blueprint('encuestas', __name__, url_prefix='/encuestas')
 
 
 def _seed_questions(encuesta_id: int) -> None:
-    """Create default questions for a new encuesta."""
-    # Cuantitativa: 3 categorias, 12 aspectos (encuesta oficial SIGESAT)
+    """Create default questions for a new encuesta using SURVEY_STRUCTURE."""
+    from app.helpers import SURVEY_STRUCTURE
+
     cuant = Cuantitativa(
         texto='Evaluacion cuantitativa del servicio',
         id_encuesta=encuesta_id,
@@ -25,61 +25,18 @@ def _seed_questions(encuesta_id: int) -> None:
     db.session.add(cuant)
     db.session.flush()
 
-    categorias_data = {
-        'Relación con el Cliente': [
-            'Profesionalidad',
-            'Atención personalizada, buen trato y fluidez de comunicación',
-            'Viabilidad para solicitar el servicio',
-            'Prontitud del Servicio',
-        ],
-        'Cumplimiento del Contrato': [
-            'Tiempo de respuesta ante la solicitud de oferta',
-            'Cumplimiento de las exigencias del contrato',
-            'Cumplimiento del cronograma pactado',
-            'Posibilidad de nueva solicitud de servicio',
-        ],
-        'Calidad Técnica del Servicio': [
-            'Fiabilidad de la información',
-            'Experiencia y trabajo en equipo',
-            'Calidad y responsabilidad ante el trabajo',
-            'Aplicación y utilización de normas y procedimientos',
-        ],
-    }
-
-    for cat_nombre, aspectos in categorias_data.items():
-        cat = Categoria(nombre=cat_nombre, id_pregunta=cuant.id_pregunta)
+    for cat_data in SURVEY_STRUCTURE['categorias']:
+        cat = Categoria(nombre=cat_data['nombre'], id_pregunta=cuant.id_pregunta)
         db.session.add(cat)
         db.session.flush()
-        for asp_nombre in aspectos:
+        for asp_nombre in cat_data['aspectos']:
             db.session.add(Aspecto(nombre=asp_nombre, id_categoria=cat.id_categoria))
 
-    # Cualitativas — opciones fieles a la encuesta original
-    cualitativa_data = [
-        ('¿Por qué escogió a la entidad para el servicio que solicita?', [
-            'Mejor servicio', 'Menor precio', 'Mayor profesionalidad',
-            'Único centro que realiza el servicio', 'Otros aspectos',
-        ]),
-        ('En general ¿Cómo se sintió usted con el servicio recibido?', [
-            'Muy satisfecho', 'Satisfecho', 'Indiferente', 'Insatisfecho', 'Poco satisfecho',
-        ]),
-        ('El servicio recibido le resultó:', [
-            'Mucho mejor de lo esperado', 'Algo mejor de lo esperado',
-            'Tal como lo esperaba', 'Algo peor de lo esperado', 'Mucho peor de lo esperado',
-        ]),
-        ('¿Piensa volver a elegir nuestro servicio?', [
-            'Seguro que sí', 'No se', 'Seguro que no',
-        ]),
-        ('¿Recomendaría nuestro servicio a otra entidad?', [
-            'Seguro que sí', 'No se', 'Seguro que no',
-        ]),
-        ('Sugerencias de mejora', []),  # texto libre
-    ]
-
-    for texto, opciones in cualitativa_data:
-        cual = Cualitativa(texto=texto, id_encuesta=encuesta_id)
+    for cual_data in SURVEY_STRUCTURE['cualitativas']:
+        cual = Cualitativa(texto=cual_data['texto'], id_encuesta=encuesta_id)
         db.session.add(cual)
         db.session.flush()
-        for texto_opcion in opciones:
+        for texto_opcion in cual_data['opciones']:
             db.session.add(Opcion(texto_opcion=texto_opcion, id_pregunta=cual.id_pregunta))
 
 
@@ -119,27 +76,97 @@ def listar() -> str:
 @encuestas_bp.route('/nueva', methods=['GET', 'POST'])
 @login_required
 def nueva() -> Response | str:
-    form = EncuestaForm()
-    if form.validate_on_submit():
+    if request.method == 'POST':
+        cod_revop = request.form.get('cod_revop', '').strip()
+        servicio_id = request.form.get('servicio_id', type=int)
+
+        if not cod_revop or not servicio_id:
+            flash('Seleccioná un cliente y un servicio.', 'error')
+            return redirect(url_for('encuestas.nueva'))
+
         encuesta = Encuesta(
-            cod_revop=form.cod_revop.data,
-            id_servicio=form.servicio_id.data,
+            cod_revop=cod_revop,
+            id_servicio=servicio_id,
             fecha_aplicacion=date.today(),
             estado='completada'
         )
         db.session.add(encuesta)
         db.session.flush()
 
-        # Auto-create questions for this encuesta
         _seed_questions(encuesta.id_encuesta)
 
-        db.session.commit()
-        flash('Encuesta creada correctamente.', 'success')
-        return redirect(url_for('captura.capturar', id=encuesta.id_encuesta))
+        # ---- Save quantitative responses (mapped by sequential temp_id) ----
+        aspectos_creados = db.session.query(Aspecto).join(Categoria).join(Cuantitativa)\
+            .filter(Cuantitativa.id_encuesta == encuesta.id_encuesta)\
+            .order_by(Aspecto.id_aspecto).all()
 
-    # Set default date for display
+        errores = []
+        for temp_id, aspecto in enumerate(aspectos_creados):
+            importancia = request.form.get(f'importancia_{temp_id}', type=int)
+            satisfaccion = request.form.get(f'satisfaccion_{temp_id}', type=int)
+
+            if not importancia or not satisfaccion or importancia < 1 or importancia > 5 or satisfaccion < 1 or satisfaccion > 5:
+                errores.append(aspecto.nombre)
+                continue
+
+            db.session.add(RespuestaAspecto(
+                id_encuesta=encuesta.id_encuesta, id_aspecto=aspecto.id_aspecto,
+                importancia=importancia, satisfaccion=satisfaccion
+            ))
+
+        # ---- Save qualitative responses (mapped by sequential idx) ----
+        cualitativas_creadas = Cualitativa.query\
+            .filter_by(id_encuesta=encuesta.id_encuesta)\
+            .order_by(Cualitativa.id_pregunta).all()
+
+        for idx, cual in enumerate(cualitativas_creadas):
+            value = request.form.get(f'pregunta_{idx}', '').strip()
+            texto_libre = request.form.get(f'texto_libre_{idx}', '').strip()
+            opciones = Opcion.query.filter_by(id_pregunta=cual.id_pregunta)\
+                .order_by(Opcion.id_opcion).all()
+
+            if opciones:
+                if value:
+                    opt_idx = int(value)
+                    opcion = opciones[opt_idx] if 0 <= opt_idx < len(opciones) else None
+                    if opcion:
+                        es_otros = 'otros' in opcion.texto_opcion.lower()
+                        db.session.add(RespuestaCualitativa(
+                            id_encuesta=encuesta.id_encuesta, id_pregunta=cual.id_pregunta,
+                            id_opcion=opcion.id_opcion,
+                            texto_libre=texto_libre if es_otros and texto_libre else None
+                        ))
+            else:
+                if value:
+                    db.session.add(RespuestaCualitativa(
+                        id_encuesta=encuesta.id_encuesta, id_pregunta=cual.id_pregunta,
+                        texto_libre=value, id_opcion=None
+                    ))
+
+        if errores:
+            db.session.rollback()
+            flash(f'No se pudo guardar: {len(errores)} aspecto(s) con valores inválidos: {", ".join(errores[:3])}.', 'error')
+            return redirect(url_for('encuestas.nueva'))
+
+        db.session.commit()
+        flash('Encuesta guardada correctamente.', 'success')
+        return redirect(url_for('encuestas.detalle', id=encuesta.id_encuesta))
+
+    # GET — render 4-step wizard
+    from app.helpers import build_survey_data
+    clientes = Cliente.query.filter_by(activo=True).order_by(Cliente.nombre).all()
+    servicios = Servicio.query.order_by(Servicio.nombre).all()
+    categorias, cualitativas_opciones, cualitativas_texto = build_survey_data()
     today = date.today().strftime('%d/%m/%Y')
-    return render_template('encuestas/nueva.html', form=form, no_chrome=True, today=today)
+
+    return render_template('encuestas/nueva.html',
+                           clientes=clientes,
+                           servicios=servicios,
+                           categorias=categorias,
+                           cualitativas_opciones=cualitativas_opciones,
+                           cualitativas_texto=cualitativas_texto,
+                           no_chrome=True,
+                           today=today)
 
 
 @encuestas_bp.route('/<int:id>')

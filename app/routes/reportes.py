@@ -129,5 +129,5 @@ def exportar_excel() -> Response:
         'fecha_hasta': request.args.get('fecha_hasta'),
     }
     excel = generar_excel({k: v for k, v in filtros.items() if v})
-    return send_file(excel, mimetype='application/vnd.openxmlformats-offdedocument.spreadsheetml.sheet',
+    return send_file(excel, mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                      as_attachment=True, download_name='reporte_sigesat.xlsx')

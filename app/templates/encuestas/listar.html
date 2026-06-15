@@ -46,7 +46,7 @@
     </div>
 
     {% if pagination and pagination.pages > 1 %}
-    <nav aria-label="Paginacion de encuestas" class="mt-4">
+    <nav aria-label="Paginación de encuestas" class="mt-4">
         <ul class="pagination justify-content-center mb-0">
             <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
                 <a class="page-link" href="{{ url_for('encuestas.listar', page=pagination.prev_num, cliente_id=filtro_cliente, servicio_id=filtro_servicio, q=q) if pagination.has_prev else '#' }}">Anterior</a>

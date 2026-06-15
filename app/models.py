@@ -61,7 +61,7 @@ class Encuesta(TimestampMixin, db.Model):
     cod_revop = db.Column(db.Text, db.ForeignKey('clientes.cod_revop'), nullable=False)
     id_servicio = db.Column(db.Integer, db.ForeignKey('servicios.id_servicio'), nullable=False)
     fecha_aplicacion = db.Column(db.Date, nullable=False)
-    estado = db.Column(db.String(50), nullable=False, default='pendiente')
+    estado = db.Column(db.String(50), nullable=False, default='completada')
 
     preguntas = db.relationship('Pregunta', backref='encuesta', lazy='dynamic', cascade='all, delete-orphan')
     respuestas_aspecto = db.relationship('RespuestaAspecto', backref='encuesta', lazy='dynamic', cascade='all, delete-orphan')
